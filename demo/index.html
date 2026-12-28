@@ -13,10 +13,10 @@ main{padding:16px;max-width:760px;margin:0 auto;padding-bottom:110px}
 button{font:inherit;border:0;border-radius:14px;padding:16px;min-height:56px;background:#2a2a30;color:#fff;font-weight:700;cursor:pointer;width:100%}
 button:active{transform:scale(.98)} .primary{background:#ff7a1a;color:#111}.good{background:#2e9e5b}.danger{background:#b3261e}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-input{width:100%;font:inherit;padding:15px;border-radius:12px;border:1px solid #3a3a40;background:#111;color:#fff;margin:6px 0 12px}
+input,select{width:100%;font:inherit;padding:15px;border-radius:12px;border:1px solid #3a3a40;background:#111;color:#fff;margin:6px 0 12px}
 label{font-weight:700}.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #2c2c31}
 .price{font-weight:800;white-space:nowrap}.muted{color:#a8a8b3}.hidden{display:none!important}
-nav{position:fixed;left:0;right:0;bottom:0;background:#141417;border-top:1px solid #2a2a2e;display:grid;grid-template-columns:repeat(5,1fr);z-index:6}
+nav{position:fixed;left:0;right:0;bottom:0;background:#141417;border-top:1px solid #2a2a2e;display:grid;grid-template-columns:repeat(6,1fr);z-index:6}
 nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px;padding:8px 2px}nav button.on{color:#ff7a1a}
 #toast{position:fixed;left:16px;right:16px;bottom:78px;background:#fff;color:#111;padding:14px;border-radius:14px;font-weight:700;z-index:9;box-shadow:0 8px 30px #0008}
 .chip{width:auto;padding:10px 14px;min-height:44px;border-radius:999px}.chip.on{background:#ff7a1a;color:#111}
@@ -46,6 +46,7 @@ nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px
  <div class="muted" id="homeInfo"></div></div>
  <div class="grid">
   <button class="primary" onclick="show('tables')">🍽️ Tische</button>
+  <button onclick="show('karte')">📋 Karte</button>
   <button onclick="show('bons')">🧾 Bons <span id="bonCount"></span></button>
   <button onclick="show('reserve')">📅 Reservierung</button>
   <button onclick="show('stock')">📦 Lager</button>
@@ -76,6 +77,20 @@ nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px
  <div class="grid"><button class="good" onclick="pay('Bar')">💶 Bar</button>
  <button class="primary" onclick="pay('Karte (Demo)')">💳 Karte (Demo)</button></div></div>
 </section>
+<section id="screen-karte" class="hidden"><button onclick="show('home')">← Start</button><h2>Karte</h2>
+ <p class="muted">Kategorie antippen, dann Produkte sehen. Eigene Speisen und Getränke hier eingeben.</p>
+ <div class="chips" id="karteCats"></div>
+ <button class="primary" onclick="newProduct()">+ Neues Produkt</button>
+ <div id="karteList"></div>
+ <div class="card"><h3>+ Neue Kategorie</h3><label>Name der Kategorie</label><input id="newCatName" placeholder="z. B. Pizza">
+ <button onclick="addCategory()">Kategorie speichern</button></div>
+ <div class="card hidden" id="productForm"><h3 id="productFormTitle">Neues Produkt</h3>
+ <label>Name</label><input id="prodName" placeholder="z. B. Schnitzel Wiener Art">
+ <label>Preis €</label><input id="prodPrice" type="number" step="0.01" min="0" placeholder="14,90">
+ <label>Kategorie</label><select id="prodCat"></select>
+ <label>Bon-Weg</label><select id="prodStation"><option>Küche</option><option>Theke</option></select>
+ <div class="grid"><button class="good" onclick="saveProduct()">Speichern</button>
+ <button onclick="closeProductForm()">Abbrechen</button></div></div></section>
 <section id="screen-bons" class="hidden"><button onclick="show('home')">← Start</button><h2>Bons Küche / Theke</h2><div id="bonList"></div></section>
 <section id="screen-reserve" class="hidden"><button onclick="show('home')">← Start</button><h2>Reservierung</h2>
  <div class="card"><label>Name</label><input id="resName" placeholder="Name">
@@ -109,6 +124,7 @@ nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px
 <nav id="nav" class="hidden">
  <button data-nav="home" onclick="show('home')">Start</button>
  <button data-nav="tables" onclick="show('tables')">Tische</button>
+ <button data-nav="karte" onclick="show('karte')">Karte</button>
  <button data-nav="bons" onclick="show('bons')">Bons</button>
  <button data-nav="reserve" onclick="show('reserve')">Reserv.</button>
  <button data-nav="support" onclick="show('support')">Support</button>
@@ -131,9 +147,9 @@ const PRICES=[['Lite',500],['Basis mit Mutterschiff',900],['Imbiss / Foodtruck',
  ['Zubuch Reservierung',150],['Zubuch Personalzeiten',150],['Einrichten lassen',200],
  ['Alles mit Terminal/Tablet',2500]];
 const HACCP=['Kühlschrank Temperatur geprüft','Tiefkühler Temperatur geprüft','Hände gewaschen','Arbeitsflächen gereinigt','Rückstellprobe genommen','Mindesthaltbarkeit geprüft'];
-let S=load(), user=null, picked=null, currentTable=null, currentCat='Getränke';
-function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccp:{},times:[],cash:[],revenue:0,nextTable:1}}
-function load(){try{return JSON.parse(localStorage.getItem('ordergastro-demo'))||blank()}catch(e){return blank()}}
+let S=load(), user=null, picked=null, currentTable=null, currentCat='Getränke', karteCat='Getränke', editingProduct=null;
+function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccp:{},times:[],cash:[],revenue:0,nextTable:1,menu:JSON.parse(JSON.stringify(MENU)),cats:['Getränke','Speisen','Dessert']}}
+function load(){try{var x=JSON.parse(localStorage.getItem('ordergastro-demo'));if(!x)return blank();if(!x.menu)x.menu=JSON.parse(JSON.stringify(MENU));if(!x.cats){x.cats=[];x.menu.forEach(function(m){if(x.cats.indexOf(m.cat)<0)x.cats.push(m.cat)})}return x}catch(e){return blank()}}
 function save(){try{localStorage.setItem('ordergastro-demo',JSON.stringify(S))}catch(e){} renderHead()}
 function eur(n){return n.toFixed(2).replace('.',',')+' €'}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -158,7 +174,7 @@ function addTable(){const t={id:Date.now(),name:'Tisch '+S.nextTable++,items:[]}
 function openTable(id){currentTable=id;show('table')}
 function table(){return S.tables.find(function(t){return t.id===currentTable})}
 function total(t){return t?t.items.reduce(function(a,i){return a+i.price*i.qty},0):0}
-function addItem(idx){const m=MENU[idx],t=table();if(!t)return;
+function addItem(idx){const m=S.menu[idx],t=table();if(!t)return;
  const ex=t.items.find(function(i){return i.name===m.name&&!i.sent});
  if(ex)ex.qty++;else t.items.push({cat:m.cat,name:m.name,price:m.price,station:m.station,qty:1,sent:false});
  save();toast('✅ '+m.name+' auf '+t.name);render()}
@@ -189,6 +205,32 @@ function addCash(){const t=document.getElementById('cashText').value.trim();
  const a=parseFloat(String(document.getElementById('cashAmount').value).replace(',','.'));
  if(!t||isNaN(a)){toast('Bitte Text und Betrag eingeben');return}
  S.cash.unshift({text:t,amount:a,time:new Date().toLocaleString('de-DE')});save();toast('✅ Kassenbuch gespeichert');render()}
+
+function orderedCats(){var c=S.cats.slice();var i=c.indexOf('Getränke');if(i>0){c.splice(i,1);c.unshift('Getränke')}return c}
+function newProduct(){editingProduct=null;document.getElementById('productFormTitle').textContent='Neues Produkt in '+karteCat;
+ document.getElementById('prodName').value='';document.getElementById('prodPrice').value='';
+ document.getElementById('prodStation').value=karteCat==='Getränke'?'Theke':'Küche';fillProdCats(karteCat);
+ document.getElementById('productForm').classList.remove('hidden');document.getElementById('prodName').focus();
+ document.getElementById('productForm').scrollIntoView({behavior:'smooth'});toast('Neues Produkt eingeben')}
+function fillProdCats(sel){document.getElementById('prodCat').innerHTML=orderedCats().map(function(c){return '<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>'}).join('')}
+function closeProductForm(){document.getElementById('productForm').classList.add('hidden');editingProduct=null;toast('Abgebrochen')}
+function saveProduct(){var n=document.getElementById('prodName').value.trim();
+ var pr=parseFloat(String(document.getElementById('prodPrice').value).replace(',','.'));
+ var cat=document.getElementById('prodCat').value, st=document.getElementById('prodStation').value;
+ if(!n){toast('Bitte Namen eingeben');return} if(isNaN(pr)||pr<0){toast('Bitte Preis eingeben');return}
+ if(editingProduct!==null&&S.menu[editingProduct]){S.menu[editingProduct]={cat:cat,name:n,price:pr,station:st};toast('✅ Produkt gespeichert: '+n)}
+ else{S.menu.push({cat:cat,name:n,price:pr,station:st});toast('✅ Neues Produkt in der Karte: '+n)}
+ karteCat=cat;currentCat=cat;editingProduct=null;document.getElementById('productForm').classList.add('hidden');save();render()}
+function editProduct(idx){var m=S.menu[idx];if(!m)return;editingProduct=idx;
+ document.getElementById('productFormTitle').textContent='Produkt bearbeiten';
+ document.getElementById('prodName').value=m.name;document.getElementById('prodPrice').value=String(m.price).replace('.',',');
+ document.getElementById('prodStation').value=m.station;fillProdCats(m.cat);
+ document.getElementById('productForm').classList.remove('hidden');
+ document.getElementById('productForm').scrollIntoView({behavior:'smooth'});toast('Produkt bearbeiten: '+m.name)}
+function deleteProduct(idx){var m=S.menu[idx];if(!m)return;S.menu.splice(idx,1);save();toast('🗑️ Gelöscht: '+m.name);render()}
+function addCategory(){var n=document.getElementById('newCatName').value.trim();if(!n){toast('Bitte Kategorie eingeben');return}
+ if(S.cats.indexOf(n)>=0){toast('Kategorie gibt es schon');return}
+ S.cats.push(n);karteCat=n;document.getElementById('newCatName').value='';save();toast('✅ Neue Kategorie: '+n);render()}
 function resetDemo(){S=blank();save();toast('✅ Rohling leer gestartet');show('home')}
 function priceHtml(){return PRICES.map(function(p){return '<div class="row"><span>'+p[0]+'</span><span class="price">'+eur(p[1])+'</span></div>'}).join('')+
  '<p class="muted">Kein App-Abo. TSE getrennt über Anbieter.</p>'}
@@ -202,9 +244,9 @@ function render(){
   '<div class="muted">'+t.items.reduce(function(a,i){return a+i.qty},0)+' Artikel</div>'+
   '<button class="primary" onclick="openTable('+t.id+')">Tisch öffnen</button></div>'}).join('')
   :'<div class="card">Noch keine Tische. Oben „Tisch anlegen“ drücken.</div>';
- const cats=[];MENU.forEach(function(m){if(cats.indexOf(m.cat)<0)cats.push(m.cat)});
- document.getElementById('cats').innerHTML=cats.map(function(c){return '<button class="chip '+(c===currentCat?'on':'')+'" onclick="currentCat=\''+c+'\';render()">'+c+'</button>'}).join('');
- document.getElementById('menu').innerHTML=MENU.map(function(m,i){return m.cat===currentCat?
+ const cats=orderedCats();if(cats.indexOf(currentCat)<0)currentCat=cats[0];if(cats.indexOf(karteCat)<0)karteCat=cats[0];
+ document.getElementById('cats').innerHTML=cats.map(function(c){return '<button class="chip '+(c===currentCat?'on':'')+'" onclick="currentCat=\''+c.replace(/'/g,"\\'")+'\';render()">'+esc(c)+'</button>'}).join('');
+ document.getElementById('menu').innerHTML=S.menu.map(function(m,i){return m.cat===currentCat?
   '<button onclick="addItem('+i+')">'+esc(m.name)+'<br><span class="price">'+eur(m.price)+'</span><br><span class="muted">'+m.station+'</span></button>':''}).join('');
  const t=table();
  if(t){document.getElementById('tableTitle').textContent=t.name;
@@ -213,6 +255,15 @@ function render(){
    :'<p class="muted">Noch nichts gebucht. Artikel antippen.</p>';
   document.getElementById('cartTotal').textContent=eur(total(t));
   document.getElementById('payTotal').textContent=eur(total(t));}
+
+ document.getElementById('karteCats').innerHTML=cats.map(function(c){return '<button class="chip '+(c===karteCat?'on':'')+'" onclick="karteCat=\''+c.replace(/'/g,"\\'")+'\';render()">'+esc(c)+'</button>'}).join('');
+ var kp=S.menu.map(function(m,i){return{ m:m,i:i}}).filter(function(x){return x.m.cat===karteCat});
+ document.getElementById('karteList').innerHTML=kp.length?kp.map(function(x){
+  return '<div class="card"><div class="row"><b>'+esc(x.m.name)+'</b><span class="price">'+eur(x.m.price)+'</span></div>'+
+  '<div class="muted">'+esc(x.m.cat)+' · Bon an '+esc(x.m.station)+'</div>'+
+  '<div class="grid"><button onclick="editProduct('+x.i+')">✏️ Bearbeiten</button>'+
+  '<button class="danger" onclick="deleteProduct('+x.i+')">🗑️ Löschen</button></div></div>'}).join('')
+  :'<div class="card">Noch keine Produkte in '+esc(karteCat)+'. Oben „+ Neues Produkt“ drücken.</div>';
  document.getElementById('bonList').innerHTML=S.bons.length?S.bons.map(function(b){
   return '<div class="card"><b>'+esc(b.station)+'</b> · '+esc(b.table)+' · '+esc(b.time)+'<br>'+esc(b.text)+'</div>'}).join('')
   :'<div class="card">Noch keine Bons.</div>';
