@@ -54,6 +54,7 @@ nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px
   <button onclick="show('time')">⏰ Personalzeiten</button>
   <button onclick="show('cash')">💶 Kassenbuch</button>
   <button onclick="show('support')">🛟 Support</button>
+  <button id="backofficeBtn" class="primary" onclick="openBackoffice()">🗂️ Backoffice</button>
  </div>
  <div class="card"><h3>Preise &amp; Zubuch</h3><div id="prices2"></div></div>
  <button onclick="logout()">Abmelden</button>
@@ -120,6 +121,32 @@ nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px
  <p>Support: ordergastro@outlook.de</p>
  <p class="muted">Ehrlich: Demo ohne echte TSE, ohne echte Kartenzahlung und ohne Drucker.</p></div>
  <div class="card"><h3>Demo zurücksetzen</h3><button onclick="resetDemo()">Rohling leer starten</button></div></section>
+<section id="screen-backoffice" class="hidden"><button onclick="show('home')">← Start</button><h2>Backoffice</h2>
+<p class="muted">Nur für Chef und Admin. Wie in der echten Kasse, hier als Demo.</p>
+<div class="card"><h3>Umsatz</h3><div class="row"><span>Heute</span><b id="boRevenueToday"></b></div>
+<div class="row"><span>Diese Woche</span><b id="boRevenueWeek"></b></div>
+<div class="muted" id="boInfo"></div></div>
+<div class="card"><h3>Tagesabschluss</h3><p class="muted">Leere 0-€-Tische werden automatisch geschlossen. Warnung nur bei echten offenen Bestellungen.</p>
+<button class="primary" onclick="dayClose()">Tagesabschluss machen</button><div id="boDayClose"></div></div>
+<div class="card"><h3>Berichte / Bons</h3><div id="boBons"></div></div>
+<div class="card"><h3>Mitarbeiter verwalten</h3><div id="boEmployees"></div>
+<label>Name</label><input id="empName" placeholder="z. B. Anna">
+<label>Rolle</label><select id="empRole"><option>Service</option><option>Küche</option><option>Theke</option><option>Kasse</option><option>Chef</option><option>Admin</option></select>
+<label>PIN</label><input id="empPin" inputmode="numeric" placeholder="z. B. 2222">
+<button class="good" onclick="addEmployee()">+ Mitarbeiter anlegen</button></div>
+<div class="card"><h3>Einstellungen</h3><label>Betriebsname</label><input id="setBusiness" placeholder="OrderGastro Demo">
+<label>Bestellschluss</label><input id="setClose" type="time" value="22:00">
+<label>Drucker (Demo)</label><select id="setPrinter"><option>Kein Drucker (Demo)</option><option>Küche (Demo)</option><option>Theke (Demo)</option></select>
+<button class="good" onclick="saveSettings()">Einstellungen speichern</button></div>
+<div class="card"><h3>Lizenz / Pakete & Preise</h3><p class="muted">Demo-Lizenz: DEMO-2026 · Alle Module zum Testen frei.</p><div id="boPrices"></div></div>
+<div class="card"><h3>Sicherung / Export</h3><p class="muted">Daten bleiben lokal auf diesem Gerät.</p>
+<button onclick="exportData()">Sicherung anzeigen / kopieren</button>
+<textarea id="boExport" class="hidden" style="width:100%;min-height:120px;margin-top:10px;background:#111;color:#fff;border-radius:12px;padding:12px"></textarea></div>
+<div class="card"><h3>🛟 Support / Notfallknopf (Demo)</h3>
+<p class="muted">In der echten Version repariert der Knopf Programmdateien, Daten bleiben. Hier nur Ablauf.</p>
+<button class="danger" onclick="toast('Demo: Sicherung erstellt, Reparatur simuliert. Geht es wieder?')">Notfallknopf testen</button>
+<p>Support: ordergastro@outlook.de</p></div>
+</section>
 </main>
 <nav id="nav" class="hidden">
  <button data-nav="home" onclick="show('home')">Start</button>
@@ -148,8 +175,8 @@ const PRICES=[['Lite',500],['Basis mit Mutterschiff',900],['Imbiss / Foodtruck',
  ['Alles mit Terminal/Tablet',2500]];
 const HACCP=['Kühlschrank Temperatur geprüft','Tiefkühler Temperatur geprüft','Hände gewaschen','Arbeitsflächen gereinigt','Rückstellprobe genommen','Mindesthaltbarkeit geprüft'];
 let S=load(), user=null, picked=null, currentTable=null, currentCat='Getränke', karteCat='Getränke', editingProduct=null;
-function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccp:{},times:[],cash:[],revenue:0,nextTable:1,menu:JSON.parse(JSON.stringify(MENU)),cats:['Getränke','Speisen','Dessert']}}
-function load(){try{var x=JSON.parse(localStorage.getItem('ordergastro-demo'));if(!x)return blank();if(!x.menu)x.menu=JSON.parse(JSON.stringify(MENU));if(!x.cats){x.cats=[];x.menu.forEach(function(m){if(x.cats.indexOf(m.cat)<0)x.cats.push(m.cat)})}return x}catch(e){return blank()}}
+function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccp:{},times:[],cash:[],revenue:0,nextTable:1,menu:JSON.parse(JSON.stringify(MENU)),cats:['Getränke','Speisen','Dessert'],employees:[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'}],settings:{business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'},payments:[],dayCloses:[]}}
+function load(){try{var x=JSON.parse(localStorage.getItem('ordergastro-demo'));if(!x)return blank();if(!x.menu)x.menu=JSON.parse(JSON.stringify(MENU));if(!x.cats){x.cats=[];x.menu.forEach(function(m){if(x.cats.indexOf(m.cat)<0)x.cats.push(m.cat)})}if(!x.employees)x.employees=[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'}];if(!x.settings)x.settings={business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'};if(!x.payments)x.payments=[];if(!x.dayCloses)x.dayCloses=[];return x}catch(e){return blank()}}
 function save(){try{localStorage.setItem('ordergastro-demo',JSON.stringify(S))}catch(e){} renderHead()}
 function eur(n){return n.toFixed(2).replace('.',',')+' €'}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -166,7 +193,7 @@ function unlock(){const c=document.getElementById('demoCode').value.trim().toUpp
 function pickUser(u){picked=u;document.getElementById('pinBox').classList.remove('hidden');
  document.getElementById('pinTitle').textContent=u+' – PIN eingeben';document.getElementById('pin').focus()}
 function login(){const pin=document.getElementById('pin').value.trim();
- const ok=(picked==='Admin'&&pin==='1111')||(picked==='Chef'&&pin==='9999');
+ const emp=S.employees.find(function(e){return e.name===picked});const ok=emp?emp.pin===pin:((picked==='Admin'&&pin==='1111')||(picked==='Chef'&&pin==='9999'));
  if(!ok){toast('Falsche PIN');return} user=picked;document.getElementById('nav').classList.remove('hidden');
  toast('✅ Angemeldet als '+user);show('home')}
 function logout(){user=null;document.getElementById('nav').classList.add('hidden');toast('Abgemeldet');show('login')}
@@ -189,7 +216,7 @@ function closeTable(){const t=table();if(!t)return;
  S.tables=S.tables.filter(function(x){return x.id!==t.id});currentTable=null;save();toast('✅ Tisch geschlossen / frei');show('tables')}
 function pay(method){const t=table();if(!t)return;const sum=total(t);
  if(sum<=0){toast('Kein Betrag offen');return}
- S.revenue+=sum;S.cash.unshift({text:t.name+' · '+method,amount:sum,time:new Date().toLocaleString('de-DE')});
+ S.revenue+=sum;S.payments.unshift({amount:sum,method:method,table:t.name,time:new Date().toISOString()});S.cash.unshift({text:t.name+' · '+method,amount:sum,time:new Date().toLocaleString('de-DE')});
  S.tables=S.tables.filter(function(x){return x.id!==t.id});currentTable=null;save();
  toast('✅ Bezahlt: '+eur(sum)+' · '+method);show('home')}
 function addReservation(){const n=document.getElementById('resName').value.trim();if(!n){toast('Bitte Namen eingeben');return}
@@ -231,6 +258,35 @@ function deleteProduct(idx){var m=S.menu[idx];if(!m)return;S.menu.splice(idx,1);
 function addCategory(){var n=document.getElementById('newCatName').value.trim();if(!n){toast('Bitte Kategorie eingeben');return}
  if(S.cats.indexOf(n)>=0){toast('Kategorie gibt es schon');return}
  S.cats.push(n);karteCat=n;document.getElementById('newCatName').value='';save();toast('✅ Neue Kategorie: '+n);render()}
+
+function isBoss(){return user==='Chef'||user==='Admin'}
+function openBackoffice(){if(!isBoss()){toast('🔒 Backoffice nur für Chef und Admin');return}show('backoffice');toast('🗂️ Backoffice geöffnet')}
+function weekRevenue(){var now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));mon.setHours(0,0,0,0);
+ return S.payments.filter(function(x){return new Date(x.time)>=mon}).reduce(function(a,x){return a+x.amount},0)}
+function dayClose(){if(!isBoss()){toast('🔒 Nur Chef/Admin');return}
+ var empty=S.tables.filter(function(t){return total(t)===0&&t.items.length===0});
+ var real=S.tables.filter(function(t){return total(t)>0||t.items.length>0});
+ S.tables=S.tables.filter(function(t){return !(total(t)===0&&t.items.length===0)});
+ var msg='';if(real.length){msg='⚠️ Noch '+real.length+' Tisch(e) mit echten offenen Bestellungen: '+real.map(function(t){return t.name+' '+eur(total(t))}).join(', ')+'. Erst abrechnen.'}
+ else{msg='✅ Tagesabschluss fertig. Umsatz heute '+eur(S.revenue)+'. '+empty.length+' leere 0-€-Tische automatisch geschlossen.';S.dayCloses.unshift({time:new Date().toLocaleString('de-DE'),revenue:S.revenue})}
+ save();document.getElementById('boDayClose').innerHTML='<p><b>'+esc(msg)+'</b></p>';toast(msg);render();
+ document.getElementById('boDayClose').innerHTML='<p><b>'+esc(msg)+'</b></p>'}
+function addEmployee(){var n=document.getElementById('empName').value.trim(),r=document.getElementById('empRole').value,pin=document.getElementById('empPin').value.trim();
+ if(!n){toast('Bitte Namen eingeben');return}if(pin.length<4){toast('PIN mindestens 4 Zahlen');return}
+ var ex=S.employees.find(function(e){return e.name.toLowerCase()===n.toLowerCase()});
+ if(ex){ex.role=r;ex.pin=pin;toast('✅ Mitarbeiter gespeichert, PIN geändert: '+n)}
+ else{S.employees.push({name:n,role:r,pin:pin});toast('✅ Mitarbeiter angelegt: '+n+' ('+r+')')}
+ document.getElementById('empName').value='';document.getElementById('empPin').value='';save();render()}
+function changePin(name){var e=S.employees.find(function(x){return x.name===name});if(!e)return;
+ document.getElementById('empName').value=e.name;document.getElementById('empRole').value=e.role;document.getElementById('empPin').value='';
+ document.getElementById('empPin').focus();toast('Neue PIN für '+name+' eingeben, dann speichern')}
+function deleteEmployee(name){if(name==='Chef'||name==='Admin'){toast('Chef/Admin kann nicht gelöscht werden');return}
+ S.employees=S.employees.filter(function(e){return e.name!==name});save();toast('🗑️ Mitarbeiter gelöscht: '+name);render()}
+function saveSettings(){S.settings={business:document.getElementById('setBusiness').value.trim()||'OrderGastro Demo',
+ close:document.getElementById('setClose').value||'22:00',printer:document.getElementById('setPrinter').value};
+ save();toast('✅ Einstellungen gespeichert: '+S.settings.business);render()}
+function exportData(){var t=document.getElementById('boExport');t.value=JSON.stringify(S,null,2);t.classList.remove('hidden');t.select();
+ if(navigator.clipboard)navigator.clipboard.writeText(t.value);toast('✅ Sicherung angezeigt / kopiert')}
 function resetDemo(){S=blank();save();toast('✅ Rohling leer gestartet');show('home')}
 function priceHtml(){return PRICES.map(function(p){return '<div class="row"><span>'+p[0]+'</span><span class="price">'+eur(p[1])+'</span></div>'}).join('')+
  '<p class="muted">Kein App-Abo. TSE getrennt über Anbieter.</p>'}
@@ -272,6 +328,15 @@ function render(){
  document.getElementById('haccpList').innerHTML=HACCP.map(function(h,i){return '<div class="card"><button class="'+(S.haccp[i]?'good':'')+'" onclick="toggleHaccp('+i+')">'+(S.haccp[i]?'✅ ':'⬜ ')+h+'</button></div>'}).join('');
  document.getElementById('timeList').innerHTML=S.times.map(function(x){return '<div class="card"><b>'+esc(x.kind)+'</b> · '+esc(x.name)+'<br><span class="muted">'+esc(x.time)+'</span></div>'}).join('');
  document.getElementById('cashList').innerHTML=S.cash.map(function(c){return '<div class="card"><div class="row"><span>'+esc(c.text)+'<br><span class="muted">'+esc(c.time)+'</span></span><b>'+eur(c.amount)+'</b></div></div>'}).join('');
+
+ var bb=document.getElementById('backofficeBtn');if(bb)bb.style.display=isBoss()?'':'none';
+ document.getElementById('boRevenueToday').textContent=eur(S.revenue);
+ document.getElementById('boRevenueWeek').textContent=eur(Math.max(weekRevenue(),0));
+ document.getElementById('boInfo').textContent=S.tables.length+' Tisch(e) offen · '+S.bons.length+' Bon(s) · '+S.dayCloses.length+' Tagesabschluss/-schlüsse';
+ document.getElementById('boBons').innerHTML=S.bons.length?S.bons.map(function(b){return '<div class="row"><span><b>'+esc(b.station)+'</b> · '+esc(b.table)+' · '+esc(b.time)+'<br>'+esc(b.text)+'</span></div>'}).join(''):'<p class="muted">Noch keine Bons.</p>';
+ document.getElementById('boEmployees').innerHTML=S.employees.map(function(e){return '<div class="card"><div class="row"><b>'+esc(e.name)+'</b><span>'+esc(e.role)+'</span></div><div class="grid"><button onclick="changePin(\''+e.name.replace(/'/g,"\\'")+'\')">PIN ändern</button><button class="danger" onclick="deleteEmployee(\''+e.name.replace(/'/g,"\\'")+'\')">Löschen</button></div></div>'}).join('');
+ document.getElementById('setBusiness').value=S.settings.business;document.getElementById('setClose').value=S.settings.close;document.getElementById('setPrinter').value=S.settings.printer;
+ document.getElementById('boPrices').innerHTML=priceHtml();
  renderHead();
 }
 render();
