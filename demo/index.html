@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>OrderGastro Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0c0c0e;color:#f5f5f7}
+header{position:sticky;top:0;background:#141417;padding:14px 16px;border-bottom:1px solid #2a2a2e;z-index:5}
+h1{margin:0;font-size:22px}h2{font-size:20px;margin:8px 0}h3{margin:14px 0 8px}
+.sub{color:#a8a8b3;font-size:14px}.badge{display:inline-block;background:#ff7a1a;color:#111;font-weight:700;border-radius:999px;padding:4px 10px;font-size:13px}
+main{padding:16px;max-width:760px;margin:0 auto;padding-bottom:110px}
+.card{background:#1b1b1f;border:1px solid #2c2c31;border-radius:16px;padding:16px;margin:12px 0}
+button{font:inherit;border:0;border-radius:14px;padding:16px;min-height:56px;background:#2a2a30;color:#fff;font-weight:700;cursor:pointer;width:100%}
+button:active{transform:scale(.98)} .primary{background:#ff7a1a;color:#111}.good{background:#2e9e5b}.danger{background:#b3261e}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input{width:100%;font:inherit;padding:15px;border-radius:12px;border:1px solid #3a3a40;background:#111;color:#fff;margin:6px 0 12px}
+label{font-weight:700}.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #2c2c31}
+.price{font-weight:800;white-space:nowrap}.muted{color:#a8a8b3}.hidden{display:none!important}
+nav{position:fixed;left:0;right:0;bottom:0;background:#141417;border-top:1px solid #2a2a2e;display:grid;grid-template-columns:repeat(5,1fr);z-index:6}
+nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px;padding:8px 2px}nav button.on{color:#ff7a1a}
+#toast{position:fixed;left:16px;right:16px;bottom:78px;background:#fff;color:#111;padding:14px;border-radius:14px;font-weight:700;z-index:9;box-shadow:0 8px 30px #0008}
+.chip{width:auto;padding:10px 14px;min-height:44px;border-radius:999px}.chip.on{background:#ff7a1a;color:#111}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}.big{font-size:28px;font-weight:800}
+</style></head><body>
+<header><h1>OrderGastro Demo</h1><div class="sub">Alles testen · keine Installation · <span class="badge">DEMO</span></div>
+<div id="headInfo" class="sub"></div></header>
+<main>
+<section id="screen-license">
+ <div class="card"><h2>Demo freischalten</h2><p class="muted">Bitte Demo-Code eingeben. In der echten Version steht hier die Lizenz-Abfrage.</p>
+ <label>Demo-Code</label><input id="demoCode" placeholder="DEMO-2026" autocomplete="off">
+ <button class="primary" onclick="unlock()">Demo starten</button>
+ <p class="muted">Tipp zum Testen: DEMO-2026</p></div>
+ <div class="card"><h3>Preise</h3><div id="prices"></div></div>
+</section>
+<section id="screen-login" class="hidden">
+ <div class="card"><h2>Anmelden</h2><p class="muted">Namen antippen, dann PIN eingeben.</p>
+ <div class="grid"><button onclick="pickUser('Admin')">Admin<br><span class="muted">PIN eingeben</span></button>
+ <button onclick="pickUser('Chef')">Chef<br><span class="muted">PIN eingeben</span></button></div>
+ <div id="pinBox" class="hidden"><h3 id="pinTitle"></h3><label>PIN</label>
+ <input id="pin" type="password" inputmode="numeric" placeholder="PIN">
+ <button class="primary" onclick="login()">Anmelden</button>
+ <p class="muted">Demo-PINs: Admin 1111 · Chef 9999</p></div></div>
+</section>
+<section id="screen-home" class="hidden">
+ <div class="card"><div class="sub">Umsatz heute (Demo)</div><div class="big" id="revenue">0,00 €</div>
+ <div class="muted" id="homeInfo"></div></div>
+ <div class="grid">
+  <button class="primary" onclick="show('tables')">🍽️ Tische</button>
+  <button onclick="show('bons')">🧾 Bons <span id="bonCount"></span></button>
+  <button onclick="show('reserve')">📅 Reservierung</button>
+  <button onclick="show('stock')">📦 Lager</button>
+  <button onclick="show('haccp')">✅ HACCP</button>
+  <button onclick="show('time')">⏰ Personalzeiten</button>
+  <button onclick="show('cash')">💶 Kassenbuch</button>
+  <button onclick="show('support')">🛟 Support</button>
+ </div>
+ <div class="card"><h3>Preise &amp; Zubuch</h3><div id="prices2"></div></div>
+ <button onclick="logout()">Abmelden</button>
+</section>
+<section id="screen-tables" class="hidden">
+ <h2>Tische</h2><div class="grid"><button class="primary" onclick="addTable()">+ Tisch anlegen</button>
+ <button onclick="show('home')">← Start</button></div><div id="tableList"></div>
+</section>
+<section id="screen-table" class="hidden">
+ <button onclick="show('tables')">← Tische</button><h2 id="tableTitle"></h2>
+ <div class="chips" id="cats"></div><div class="grid" id="menu"></div>
+ <div class="card"><h3>Aktueller Bon</h3><div id="cart"></div>
+ <div class="row"><b>Gesamt</b><span class="price" id="cartTotal">0,00 €</span></div>
+ <div class="grid"><button class="primary" onclick="sendBon()">Bon absenden</button>
+ <button class="good" onclick="show('pay')">Abrechnen</button></div>
+ <button style="margin-top:10px" onclick="closeTable()">✓ Tisch schließen / frei machen</button></div>
+</section>
+<section id="screen-pay" class="hidden">
+ <button onclick="show('table')">← Tisch</button><h2>Abrechnen</h2>
+ <div class="card"><div class="sub">Betrag (Demo, keine echte Kartenzahlung)</div><div class="big" id="payTotal"></div>
+ <div class="grid"><button class="good" onclick="pay('Bar')">💶 Bar</button>
+ <button class="primary" onclick="pay('Karte (Demo)')">💳 Karte (Demo)</button></div></div>
+</section>
+<section id="screen-bons" class="hidden"><button onclick="show('home')">← Start</button><h2>Bons Küche / Theke</h2><div id="bonList"></div></section>
+<section id="screen-reserve" class="hidden"><button onclick="show('home')">← Start</button><h2>Reservierung</h2>
+ <div class="card"><label>Name</label><input id="resName" placeholder="Name">
+ <label>Tisch</label><input id="resTable" placeholder="z. B. Tisch 1">
+ <label>Datum &amp; Uhrzeit</label><input id="resWhen" type="datetime-local">
+ <label>Personen</label><input id="resPersons" type="number" value="2" min="1">
+ <button class="primary" onclick="addReservation()">Reservierung speichern</button></div><div id="resList"></div></section>
+<section id="screen-stock" class="hidden"><button onclick="show('home')">← Start</button><h2>Lager</h2>
+ <div class="card"><label>Artikel</label><input id="stockName" placeholder="z. B. Cola 0,33 l">
+ <label>Bestand</label><input id="stockQty" type="number" value="24">
+ <button class="primary" onclick="addStock()">Artikel speichern</button></div><div id="stockList"></div></section>
+<section id="screen-haccp" class="hidden"><button onclick="show('home')">← Start</button><h2>HACCP</h2>
+ <p class="muted">Demo-Checkliste. Antippen = erledigt.</p><div id="haccpList"></div></section>
+<section id="screen-time" class="hidden"><button onclick="show('home')">← Start</button><h2>Personalzeiten</h2>
+ <div class="card"><label>Name</label><input id="timeName" placeholder="Name">
+ <div class="grid"><button class="good" onclick="stamp('Kommen')">Kommen</button>
+ <button onclick="stamp('Pause')">Pause</button><button class="primary" onclick="stamp('Gehen')">Gehen</button></div></div>
+ <div id="timeList"></div></section>
+<section id="screen-cash" class="hidden"><button onclick="show('home')">← Start</button><h2>Kassenbuch</h2>
+ <div class="card"><label>Text</label><input id="cashText" placeholder="z. B. Einkauf">
+ <label>Betrag € (Minus = Ausgabe)</label><input id="cashAmount" type="number" step="0.01" placeholder="-25">
+ <button class="primary" onclick="addCash()">Eintrag speichern</button></div><div id="cashList"></div></section>
+<section id="screen-support" class="hidden"><button onclick="show('home')">← Start</button><h2>Support</h2>
+ <div class="card"><h3>🛟 Notfallknopf (Demo)</h3>
+ <p class="muted">In der echten Version repariert der Knopf Programmdateien, Daten bleiben. Hier in der Demo zeigt er nur den Ablauf.</p>
+ <button class="danger" onclick="toast('Demo: Sicherung erstellt, Reparatur simuliert. Geht es wieder?')">Notfallknopf testen</button>
+ <p>Support: ordergastro@outlook.de</p>
+ <p class="muted">Ehrlich: Demo ohne echte TSE, ohne echte Kartenzahlung und ohne Drucker.</p></div>
+ <div class="card"><h3>Demo zurücksetzen</h3><button onclick="resetDemo()">Rohling leer starten</button></div></section>
+</main>
+<nav id="nav" class="hidden">
+ <button data-nav="home" onclick="show('home')">Start</button>
+ <button data-nav="tables" onclick="show('tables')">Tische</button>
+ <button data-nav="bons" onclick="show('bons')">Bons</button>
+ <button data-nav="reserve" onclick="show('reserve')">Reserv.</button>
+ <button data-nav="support" onclick="show('support')">Support</button>
+</nav>
+<div id="toast" class="hidden"></div>
+<script>
+const MENU=[
+ {cat:'Getränke',name:'Coca Cola 0,33 l',price:3.50,station:'Theke'},
+ {cat:'Getränke',name:'Mineralwasser 0,25 l',price:2.80,station:'Theke'},
+ {cat:'Getränke',name:'Apfelschorle 0,4 l',price:4.20,station:'Theke'},
+ {cat:'Getränke',name:'Kaffee',price:3.00,station:'Theke'},
+ {cat:'Speisen',name:'Schnitzel mit Pommes',price:14.90,station:'Küche'},
+ {cat:'Speisen',name:'Burger Classic',price:12.90,station:'Küche'},
+ {cat:'Speisen',name:'Salat mit Hähnchen',price:11.50,station:'Küche'},
+ {cat:'Speisen',name:'Pommes frites',price:4.50,station:'Küche'},
+ {cat:'Dessert',name:'Tiramisu',price:6.50,station:'Küche'},
+ {cat:'Dessert',name:'Eisbecher',price:5.90,station:'Küche'}];
+const PRICES=[['Lite',500],['Basis mit Mutterschiff',900],['Imbiss / Foodtruck',500],
+ ['Zubuch Lager',200],['Zubuch HACCP',200],['Zubuch Kassenbuch',150],
+ ['Zubuch Reservierung',150],['Zubuch Personalzeiten',150],['Einrichten lassen',200],
+ ['Alles mit Terminal/Tablet',2500]];
+const HACCP=['Kühlschrank Temperatur geprüft','Tiefkühler Temperatur geprüft','Hände gewaschen','Arbeitsflächen gereinigt','Rückstellprobe genommen','Mindesthaltbarkeit geprüft'];
+let S=load(), user=null, picked=null, currentTable=null, currentCat='Getränke';
+function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccp:{},times:[],cash:[],revenue:0,nextTable:1}}
+function load(){try{return JSON.parse(localStorage.getItem('ordergastro-demo'))||blank()}catch(e){return blank()}}
+function save(){try{localStorage.setItem('ordergastro-demo',JSON.stringify(S))}catch(e){} renderHead()}
+function eur(n){return n.toFixed(2).replace('.',',')+' €'}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.add('hidden')},3200)}
+function show(id){document.querySelectorAll('main>section').forEach(function(s){s.classList.add('hidden')});
+ document.getElementById('screen-'+id).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.nav===id)});
+ window.scrollTo(0,0);render()}
+function renderHead(){document.getElementById('headInfo').textContent=user?('Angemeldet: '+user+' · Umsatz heute '+eur(S.revenue)):'Demo · Rohling leer, Daten bleiben auf diesem Gerät';
+ document.getElementById('bonCount').textContent=S.bons.length?'('+S.bons.length+')':''}
+function unlock(){const c=document.getElementById('demoCode').value.trim().toUpperCase();
+ if(c!=='DEMO-2026'){toast('Falscher Demo-Code. Tipp: DEMO-2026');return}
+ toast('✅ Demo freigeschaltet');show('login')}
+function pickUser(u){picked=u;document.getElementById('pinBox').classList.remove('hidden');
+ document.getElementById('pinTitle').textContent=u+' – PIN eingeben';document.getElementById('pin').focus()}
+function login(){const pin=document.getElementById('pin').value.trim();
+ const ok=(picked==='Admin'&&pin==='1111')||(picked==='Chef'&&pin==='9999');
+ if(!ok){toast('Falsche PIN');return} user=picked;document.getElementById('nav').classList.remove('hidden');
+ toast('✅ Angemeldet als '+user);show('home')}
+function logout(){user=null;document.getElementById('nav').classList.add('hidden');toast('Abgemeldet');show('login')}
+function addTable(){const t={id:Date.now(),name:'Tisch '+S.nextTable++,items:[]};S.tables.push(t);save();toast('✅ '+t.name+' angelegt');render()}
+function openTable(id){currentTable=id;show('table')}
+function table(){return S.tables.find(function(t){return t.id===currentTable})}
+function total(t){return t?t.items.reduce(function(a,i){return a+i.price*i.qty},0):0}
+function addItem(idx){const m=MENU[idx],t=table();if(!t)return;
+ const ex=t.items.find(function(i){return i.name===m.name&&!i.sent});
+ if(ex)ex.qty++;else t.items.push({cat:m.cat,name:m.name,price:m.price,station:m.station,qty:1,sent:false});
+ save();toast('✅ '+m.name+' auf '+t.name);render()}
+function sendBon(){const t=table();if(!t)return;const open=t.items.filter(function(i){return !i.sent});
+ if(!open.length){toast('Nichts Neues zum Absenden');return}
+ const by={};open.forEach(function(i){(by[i.station]=by[i.station]||[]).push(i);i.sent=true});
+ Object.keys(by).forEach(function(st){S.bons.unshift({id:Date.now()+st,station:st,table:t.name,
+  text:by[st].map(function(i){return i.qty+'× '+i.name}).join(', '),time:new Date().toLocaleTimeString('de-DE')})});
+ save();toast('✅ Abgesendet: '+Object.keys(by).map(function(k){return by[k].reduce(function(a,i){return a+i.qty},0)+'× '+k}).join(', '));render()}
+function closeTable(){const t=table();if(!t)return;
+ if(total(t)>0&&t.items.length){toast('Tisch hat noch offene Artikel – erst abrechnen');return}
+ S.tables=S.tables.filter(function(x){return x.id!==t.id});currentTable=null;save();toast('✅ Tisch geschlossen / frei');show('tables')}
+function pay(method){const t=table();if(!t)return;const sum=total(t);
+ if(sum<=0){toast('Kein Betrag offen');return}
+ S.revenue+=sum;S.cash.unshift({text:t.name+' · '+method,amount:sum,time:new Date().toLocaleString('de-DE')});
+ S.tables=S.tables.filter(function(x){return x.id!==t.id});currentTable=null;save();
+ toast('✅ Bezahlt: '+eur(sum)+' · '+method);show('home')}
+function addReservation(){const n=document.getElementById('resName').value.trim();if(!n){toast('Bitte Namen eingeben');return}
+ S.reservations.unshift({name:n,table:document.getElementById('resTable').value||'–',
+ when:document.getElementById('resWhen').value,persons:document.getElementById('resPersons').value});
+ save();toast('✅ Reservierung gespeichert');render()}
+function addStock(){const n=document.getElementById('stockName').value.trim();if(!n){toast('Bitte Artikel eingeben');return}
+ S.stock.unshift({name:n,qty:Number(document.getElementById('stockQty').value||0)});save();toast('✅ Lager gespeichert');render()}
+function toggleHaccp(i){S.haccp[i]=!S.haccp[i];save();toast(S.haccp[i]?'✅ Erledigt: '+HACCP[i]:'Wieder offen: '+HACCP[i]);render()}
+function stamp(kind){const n=document.getElementById('timeName').value.trim()||user||'Mitarbeiter';
+ S.times.unshift({name:n,kind:kind,time:new Date().toLocaleString('de-DE')});save();toast('✅ '+kind+': '+n);render()}
+function addCash(){const t=document.getElementById('cashText').value.trim();
+ const a=parseFloat(String(document.getElementById('cashAmount').value).replace(',','.'));
+ if(!t||isNaN(a)){toast('Bitte Text und Betrag eingeben');return}
+ S.cash.unshift({text:t,amount:a,time:new Date().toLocaleString('de-DE')});save();toast('✅ Kassenbuch gespeichert');render()}
+function resetDemo(){S=blank();save();toast('✅ Rohling leer gestartet');show('home')}
+function priceHtml(){return PRICES.map(function(p){return '<div class="row"><span>'+p[0]+'</span><span class="price">'+eur(p[1])+'</span></div>'}).join('')+
+ '<p class="muted">Kein App-Abo. TSE getrennt über Anbieter.</p>'}
+function render(){
+ document.getElementById('prices').innerHTML=priceHtml();
+ document.getElementById('prices2').innerHTML=priceHtml();
+ document.getElementById('revenue').textContent=eur(S.revenue);
+ document.getElementById('homeInfo').textContent=S.tables.length+' Tisch(e) offen · '+S.bons.length+' Bon(s)';
+ document.getElementById('tableList').innerHTML=S.tables.length?S.tables.map(function(t){
+  return '<div class="card"><div class="row"><b>'+esc(t.name)+'</b><span class="price">'+eur(total(t))+'</span></div>'+
+  '<div class="muted">'+t.items.reduce(function(a,i){return a+i.qty},0)+' Artikel</div>'+
+  '<button class="primary" onclick="openTable('+t.id+')">Tisch öffnen</button></div>'}).join('')
+  :'<div class="card">Noch keine Tische. Oben „Tisch anlegen“ drücken.</div>';
+ const cats=[];MENU.forEach(function(m){if(cats.indexOf(m.cat)<0)cats.push(m.cat)});
+ document.getElementById('cats').innerHTML=cats.map(function(c){return '<button class="chip '+(c===currentCat?'on':'')+'" onclick="currentCat=\''+c+'\';render()">'+c+'</button>'}).join('');
+ document.getElementById('menu').innerHTML=MENU.map(function(m,i){return m.cat===currentCat?
+  '<button onclick="addItem('+i+')">'+esc(m.name)+'<br><span class="price">'+eur(m.price)+'</span><br><span class="muted">'+m.station+'</span></button>':''}).join('');
+ const t=table();
+ if(t){document.getElementById('tableTitle').textContent=t.name;
+  document.getElementById('cart').innerHTML=t.items.length?t.items.map(function(i){
+   return '<div class="row"><span>'+i.qty+'× '+esc(i.name)+(i.sent?' <span class="muted">(abgesendet)</span>':'')+'</span><span class="price">'+eur(i.price*i.qty)+'</span></div>'}).join('')
+   :'<p class="muted">Noch nichts gebucht. Artikel antippen.</p>';
+  document.getElementById('cartTotal').textContent=eur(total(t));
+  document.getElementById('payTotal').textContent=eur(total(t));}
+ document.getElementById('bonList').innerHTML=S.bons.length?S.bons.map(function(b){
+  return '<div class="card"><b>'+esc(b.station)+'</b> · '+esc(b.table)+' · '+esc(b.time)+'<br>'+esc(b.text)+'</div>'}).join('')
+  :'<div class="card">Noch keine Bons.</div>';
+ document.getElementById('resList').innerHTML=S.reservations.map(function(r){return '<div class="card"><b>'+esc(r.name)+'</b> · '+esc(r.table)+'<br><span class="muted">'+esc(r.when||'')+' · '+esc(r.persons)+' Personen</span></div>'}).join('');
+ document.getElementById('stockList').innerHTML=S.stock.map(function(s){return '<div class="card"><div class="row"><span>'+esc(s.name)+'</span><b>'+esc(s.qty)+'</b></div></div>'}).join('');
+ document.getElementById('haccpList').innerHTML=HACCP.map(function(h,i){return '<div class="card"><button class="'+(S.haccp[i]?'good':'')+'" onclick="toggleHaccp('+i+')">'+(S.haccp[i]?'✅ ':'⬜ ')+h+'</button></div>'}).join('');
+ document.getElementById('timeList').innerHTML=S.times.map(function(x){return '<div class="card"><b>'+esc(x.kind)+'</b> · '+esc(x.name)+'<br><span class="muted">'+esc(x.time)+'</span></div>'}).join('');
+ document.getElementById('cashList').innerHTML=S.cash.map(function(c){return '<div class="card"><div class="row"><span>'+esc(c.text)+'<br><span class="muted">'+esc(c.time)+'</span></span><b>'+eur(c.amount)+'</b></div></div>'}).join('');
+ renderHead();
+}
+render();
+</script></body></html>
