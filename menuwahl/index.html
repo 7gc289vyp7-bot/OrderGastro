@@ -491,6 +491,12 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
  .menu p{font-size:1.02rem}
  .menu .tag{font-size:.88rem;padding:6px 13px}
 }
+
+/* === Büro-Zugang als großer Knopf (Pierre, 01.01.2027) === */
+.officebtn{width:100%;flex:1 1 100%;min-height:64px;flex-direction:column;gap:2px;line-height:1.2}
+.officebtn small{font-weight:600;font-size:.92rem;opacity:.85}
+.officebtnrow{margin-top:14px}
+@media (max-width:640px){.officebtn{min-height:62px;font-size:1.12rem}}
 </style></head><body>
 <div style="background:#b85c48;color:#fff;text-align:center;padding:8px 12px;font:700 15px Arial">DEMO zum Testen · Code DEMO-2026 · Küche/Büro 1300 · keine echten Patientendaten</div>
 <header>
@@ -500,7 +506,7 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
   <div class="when" id="headwhen"></div>
  </div>
  <span class="demobadge">DEMO</span><div class="deadline"><div class="t" id="deadlinet">13:00 Uhr</div><div class="s">Bestellschluss</div></div>
- <button class="kbtn" onclick="kitchenLogin()">Küche</button>
+ <button class="kbtn" onclick="kitchenTarget='totals';kitchenLogin()">Küche</button>
 </header>
 <main>
 
@@ -534,6 +540,9 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
  </div>
  </div>
  <div class="pager hidden" id="room-pager"></div>
+ <div class="btnrow officebtnrow">
+  <button class="btn dark officebtn" onclick="openBackoffice()">Büro-Zugang / Backoffice<small>Für Küche &amp; Büro · Code 1300</small></button>
+ </div>
 </div>
 
 <div id="scr-menu" class="screen hidden">
@@ -611,6 +620,10 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
 <div id="scr-kitchen" class="screen hidden">
  <h2>Küche</h2>
  <p class="sub" id="kdate"></p>
+ <div class="btnrow officebtnrow">
+  <button class="btn dark officebtn" onclick="ktab('office')">Büro-Zugang / Backoffice<small>Büro-Verbindung öffnen</small></button>
+  <button class="btn ghost officebtn" onclick="gotoNotfall()">Einstellungen / Notfallknopf<small>Notfallknopf direkt öffnen</small></button>
+ </div>
  <div class="ktabs" style="margin-top:10px">
   <button class="ktab on" id="tab-totals" onclick="ktab('totals')">Gesamtzahlen<small>Pro Tag getrennt</small></button>
   <button class="ktab" id="tab-upload" onclick="ktab('upload')">📷 Speiseplan hochladen<small>Bild/PDF – ganze Woche</small></button>
@@ -627,6 +640,9 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
   <div class="panel" data-split><h3>Sonderkost / Allergien</h3><div id="special" data-split></div></div>
   <div class="btnrow" data-split><button class="btn dark" id="totalsprint" onclick="printTotals()">Gesamtzahlen-Bon drucken</button><button class="btn ghost" onclick="printAllTotals()">Alle Bons drucken</button><button class="btn ghost hidden" id="demoreset" onclick="demoReset()">Demo zurücksetzen</button></div>
   <div id="kmsg" data-split></div>
+  <div class="btnrow officebtnrow" data-split>
+   <button class="btn dark officebtn" onclick="ktab('office')">Büro-Zugang / Backoffice<small>Büro-Verbindung öffnen</small></button>
+  </div>
   <p class="ipinfo" id="ipinfo"></p>
  </div>
  <div id="k-upload" class="pages hidden">
@@ -2333,12 +2349,15 @@ function confirmChoice(){
 function reprint(){$("printstatus").textContent=Native.printBon(lastBon)}
 
 /* Küchen-Code */
-var kitchenCode="";
+var kitchenCode="",kitchenTarget="totals";
 function renderPin(){
  var dots=$("pindots").children;
  for(var i=0;i<dots.length;i++)dots[i].classList.toggle("on",i<kitchenCode.length);
 }
 function kitchenLogin(){kitchenCode="";$("codemsg").innerHTML="";renderPin();$("codedlg").classList.remove("hidden")}
+/* Büro-Zugang / Backoffice: erst Code, dann direkt Büro-Verbindung */
+function openBackoffice(){kitchenTarget="office";kitchenLogin()}
+function gotoNotfall(){ktab("settings");setTimeout(function(){var n=document.querySelector(".notfall");if(n)n.scrollIntoView({behavior:"smooth",block:"start"})},60)}
 function closeKitchenLogin(){kitchenCode="";$("codedlg").classList.add("hidden")}
 function codeKey(d){
  if(d==="C")kitchenCode="";
@@ -2347,7 +2366,7 @@ function codeKey(d){
  $("codemsg").innerHTML="";renderPin();
  if(kitchenCode.length===4){
   var codeOk=Native.verifyKitchenCode?Native.verifyKitchenCode(kitchenCode)==="OK":kitchenCode==="1300";
-  if(codeOk){closeKitchenLogin();load();applyBranding();renderKitchen();show("kitchen")}
+  if(codeOk){closeKitchenLogin();load();applyBranding();renderKitchen();show("kitchen");ktab(kitchenTarget||"totals");kitchenTarget="totals"}
   else{kitchenCode="";renderPin();
    $("codemsg").innerHTML='<div class="banner err">Code falsch. Bitte noch einmal versuchen.</div>';}
  }
@@ -2384,7 +2403,7 @@ function renderKitchen(){
  var ex=$("exampleplan");if(ex)ex.classList.toggle("hidden",!isDemo());
  if(!totalsDay||(state.allPlanDates||state.planDates).indexOf(totalsDay)<0)totalsDay=state.planDates[0];
  if(!editDay||(state.allPlanDates||state.planDates).indexOf(editDay)<0)editDay=state.planDates[0];
- $("ipinfo").innerHTML="Büro-Zugang im lokalen Netz (LAN/WLAN): <br><b>"+esc(Native.getOfficeUrl())+"</b> <br>Dort mit dem Küche-Code anmelden (Standard 1300), Wochenplan pflegen oder Menüplan hochladen. Anleitung oben im Reiter „Büro-Verbindung“. Ohne Netz läuft alles offline weiter.";
+ $("ipinfo").innerHTML="Büro-Zugang im lokalen Netz (LAN/WLAN): <br><b>"+esc(Native.getOfficeUrl())+"</b> <br>Dort mit dem Küche-Code anmelden (Standard 1300), Wochenplan pflegen oder Menüplan hochladen. Oben auf den Knopf „Büro-Zugang / Backoffice“ tippen. Ohne Netz läuft alles offline weiter.";
  ktab("totals");
 }
 function countsFor(date){var c={gruen:0,rot:0,gelb:0,total:0,abgemeldet:0,abgemeldeteZimmer:[]};
