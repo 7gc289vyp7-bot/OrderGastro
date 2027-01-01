@@ -21,6 +21,12 @@ nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px
 #toast{position:fixed;left:16px;right:16px;bottom:78px;background:#fff;color:#111;padding:14px;border-radius:14px;font-weight:700;z-index:9;box-shadow:0 8px 30px #0008}
 .chip{width:auto;padding:10px 14px;min-height:44px;border-radius:999px}.chip.on{background:#ff7a1a;color:#111}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}.big{font-size:28px;font-weight:800}
+.haccp-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.haccp-tabs button{min-height:52px;padding:10px 4px}.haccp-tabs button.on{background:#ff7a1a;color:#111}
+.haccp-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}.haccp-chips button{width:auto;flex:0 0 auto;min-height:48px;padding:10px 14px;border-radius:999px}.haccp-chips button.on{background:#ff7a1a;color:#111}
+.haccp-item{border:2px solid #2c2c31}.haccp-item.ok{border-color:#2e9e5b}.haccp-item.dev{border-color:#c92a2a;background:#2a1515}
+.temp-row{display:flex;gap:8px;align-items:stretch}.temp-row .minus{width:64px;flex:0 0 64px;font-size:22px}.temp-row input{flex:1;min-width:0;margin:0;font-size:26px;font-weight:800;text-align:center;padding:14px 6px}.temp-row .save{width:132px;flex:0 0 132px;background:#2e9e5b}
+.ja-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.haccp-progress{font-weight:800;margin:10px 0}.devbanner{background:#5a1712;border:2px solid #c92a2a;border-radius:14px;padding:14px;margin:10px 0;font-weight:700}
+.photo-label{display:block;text-align:center;background:#2a2a30;border-radius:14px;padding:14px;margin-top:8px;font-weight:700;cursor:pointer}
 .demo-strip{margin-top:8px;background:#2a2118;border:1px solid #ff7a1a;color:#ffd9bd;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;display:inline-block}
 a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{margin:8px 0}
 </style></head><body>
@@ -70,7 +76,7 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
   <button onclick="show('bons')">🧾 Bons <span id="bonCount"></span></button>
   <button onclick="show('reserve')">📅 Reservierung</button>
   <button onclick="show('stock')">📦 Lager</button>
-  <button onclick="show('haccp')">✅ HACCP</button>
+  <button onclick="show('haccp')">🧼 HACCP</button>
   <button onclick="show('time')">⏰ Personalzeiten</button>
   <button onclick="show('cash')">💶 Kassenbuch</button>
   <button onclick="show('imbiss')">🚚 Imbiss / Foodtruck</button>
@@ -143,8 +149,8 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
  <div class="card"><label>Artikel</label><input id="stockName" placeholder="z. B. Cola 0,33 l">
  <label>Bestand</label><input id="stockQty" type="number" value="24" min="0">
  <button class="primary" onclick="addStock()">Artikel speichern</button></div><div id="stockList"></div></section>
-<section id="screen-haccp" class="hidden"><button onclick="show('home')">← Start</button><h2>HACCP</h2>
- <p class="muted">Demo-Checkliste. Antippen = erledigt.</p><div id="haccpList"></div></section>
+<section id="screen-haccp" class="hidden"><button onclick="show('home')">← Start</button><h2>🧼 HACCP / Hygiene</h2>
+ <div id="haccpList"></div></section>
 <section id="screen-time" class="hidden"><button onclick="show('home')">← Start</button><h2>Personalzeiten</h2>
  <div class="card"><label>Name</label><input id="timeName" placeholder="Name">
  <div class="grid"><button class="good" onclick="stamp('Kommen')">Kommen</button>
@@ -254,10 +260,72 @@ const PRICES=[['Lite',500],['Basis mit Mutterschiff',900],['Imbiss / Foodtruck',
  ['Extra Lager',200],['Extra HACCP',200],['Extra Kassenbuch',150],
  ['Extra Reservierung',150],['Extra Personalzeiten',150],['Einrichten lassen',200],
  ['Alles mit Terminal/Tablet',2500]];
-const HACCP=['Kühlschrank Temperatur geprüft','Tiefkühler Temperatur geprüft','Heißhaltung Temperatur geprüft','Kalthaltung Temperatur geprüft','Hände gewaschen','Arbeitsflächen gereinigt','Schneidebretter gereinigt','Rückstellprobe genommen','Mindesthaltbarkeit geprüft','Wareneingang geprüft','Reinigungsplan erledigt','Abfall entsorgt'];
+const HACCP_GROUPS=['Temperaturen','Reinigung','Personal','Wareneingang','Sonstiges'];
+const HACCP_FREQS=['täglich','wöchentlich','monatlich','jährlich','alle 2 Jahre','bei Bedarf'];
+function seedHaccpTasks(){const T=(id,key,title,group,type,min,max,freq,hint)=>({id,key,title,group,area:group,
+  type:type||'ja',min:min??null,max:max??null,unit:'°C',active:true,freq:freq||'täglich',hint:hint||''});
+ return [
+ /* Temperaturen */
+ T(2,'kuehlschrank-temp','Kühlschrank Temperatur','Temperaturen','temp',0,7,'täglich',''),
+ T(11,'getraenke-kuehlschrank-temp','Getränke-Kühlschrank Temperatur','Temperaturen','temp',0,7,'täglich',''),
+ T(101,'kuehlraum-temp','Kühlraum / Kühlschränke Temperatur','Temperaturen','temp',null,7,'täglich',''),
+ T(3,'gefrierer-temp','Gefrierer Temperatur','Temperaturen','temp',-25,-18,'täglich','Minus steht schon im Feld'),
+ T(102,'tiefkuehltruhe-temp','Tiefkühltruhe / Eistruhe Temperatur','Temperaturen','temp',null,-18,'täglich','Minus steht schon im Feld'),
+ T(103,'warmhalten-temp','Warmhalten Temperatur','Temperaturen','temp',65,null,'täglich',''),
+ T(104,'durcherhitzen-temp','Durcherhitzen Kerntemperatur','Temperaturen','temp',72,null,'bei Bedarf','Kerntemperatur 2 Minuten halten'),
+ T(105,'abkuehlen','Abkühlen eingehalten (65 → 10 °C in 2 Std.)','Temperaturen','ja',null,null,'bei Bedarf','Speisen schnell abkühlen, nicht warm in den Kühlschrank'),
+ T(106,'frittierfett-temp','Frittierfett Temperatur','Temperaturen','temp',null,175,'täglich',''),
+ T(107,'frittierfett-wechsel','Frittierfett geprüft / gewechselt','Temperaturen','ja',null,null,'wöchentlich','Dunkles, schäumendes oder riechendes Fett wechseln'),
+ /* Reinigung */
+ T(14,'arbeitsflaechen','Arbeitsflächen gereinigt & desinfiziert','Reinigung'),
+ T(108,'schneidebretter-messer','Schneidebretter & Messer gereinigt / desinfiziert','Reinigung'),
+ T(1,'abzugshaube','Abzugshaube gereinigt','Reinigung'),
+ T(109,'fettfilter','Fettfilter der Abzugshaube gereinigt','Reinigung','ja',null,null,'wöchentlich'),
+ T(4,'reinigung-kueche','Reinigung Küche gemacht','Reinigung'),
+ T(9,'reinigung-service','Reinigung Service / Gastraum','Reinigung'),
+ T(110,'herd-grill','Herd / Grill gereinigt','Reinigung'),
+ T(111,'fritteuse','Fritteuse gereinigt','Reinigung','ja',null,null,'wöchentlich'),
+ T(112,'spuelbereich','Spülbereich / Spülmaschine gereinigt','Reinigung'),
+ T(113,'kuehlschraenke-innen','Kühlschränke innen + Dichtungen gereinigt','Reinigung','ja',null,null,'wöchentlich'),
+ T(114,'boeden-kueche','Böden Küche gereinigt','Reinigung'),
+ T(115,'boeden-lager','Böden Lager gereinigt','Reinigung','ja',null,null,'wöchentlich'),
+ T(13,'toiletten','Toiletten gereinigt','Reinigung'),
+ T(116,'personal-toiletten','Personal-Toiletten gereinigt','Reinigung','ja',null,null,'täglich','Sanitärraum Personal – getrennt vom Gastbereich'),
+ T(117,'gaeste-toiletten','Gäste-Toiletten gereinigt','Reinigung'),
+ T(118,'handwaschbecken','Handwaschbecken gereinigt, Seife & Papier da','Reinigung'),
+ T(119,'muelllager','Mülllager / Abfallbehälter geleert & gereinigt','Reinigung'),
+ T(120,'reinigungsutensilien-getrennt','Getrennte Reinigungsutensilien (Küche / Gastraum / Personaltoilette)','Reinigung','ja',null,null,'wöchentlich','Keine Tücher/Bürsten zwischen Küche und Toilette tauschen'),
+ T(121,'reinigungsmittel-getrennt','Reinigungsmittel getrennt von Lebensmitteln gelagert','Reinigung','ja',null,null,'wöchentlich'),
+ /* Personal */
+ T(5,'haendewaschen-kueche','Händewaschen Küche','Personal'),
+ T(10,'haendewaschen-service','Händewaschen Service','Personal'),
+ T(122,'haendewaschen-anlaesse','Händewaschen nach Toilette, Pause & Geldkontakt','Personal'),
+ T(123,'arbeitskleidung','Arbeitskleidung sauber (Schürze/Kochjacke)','Personal'),
+ T(124,'schmuck','Schmuck abgelegt (Ringe, Uhr, Armband)','Personal'),
+ T(125,'krankheit-melden','Krankheit / Symptome dem Chef gemeldet','Personal','ja',null,null,'bei Bedarf','Durchfall, Erbrechen, Fieber, eitrige Wunden – nicht mit Lebensmitteln arbeiten'),
+ T(126,'belehrung-43','Belehrung § 43 IfSG gültig','Personal','ja',null,null,'alle 2 Jahre','Gesundheitsbelehrung alle 2 Jahre erneuern, Nachweis ablegen'),
+ T(127,'hygieneschulung','Jährliche Hygieneschulung durchgeführt','Personal','ja',null,null,'jährlich','Folgebelehrung / Schulung einmal im Jahr, Teilnehmerliste ablegen'),
+ /* Wareneingang */
+ T(6,'warenannahme','Warenannahme geprüft','Wareneingang'),
+ T(128,'wareneingang-temp-kuehl','Wareneingang Temperatur Kühlware','Wareneingang','temp',null,7,'bei Bedarf',''),
+ T(129,'wareneingang-temp-tk','Wareneingang Temperatur Tiefkühlware','Wareneingang','temp',null,-18,'bei Bedarf','Minus steht schon im Feld'),
+ T(130,'wareneingang-mhd','MHD / Verbrauchsdatum bei Lieferung geprüft','Wareneingang','ja',null,null,'bei Bedarf'),
+ T(131,'wareneingang-verpackung','Verpackung unbeschädigt & sauber','Wareneingang','ja',null,null,'bei Bedarf','Beschädigte/aufgeblähte Verpackung nicht annehmen'),
+ T(132,'wareneingang-lieferant','Lieferant / Fahrzeug sauber, Kühlkette ok','Wareneingang','ja',null,null,'bei Bedarf'),
+ T(133,'wareneingang-lieferschein','Lieferschein mit Ware abgeglichen','Wareneingang','ja',null,null,'bei Bedarf'),
+ T(7,'mhd-kueche','MHD-Kontrolle Küche','Wareneingang'),
+ T(12,'mhd-theke','MHD-Kontrolle Theke / Getränke','Wareneingang'),
+ T(134,'lager-fifo','Lager: älteste Ware vorne (FIFO), MHD-Kontrolle Lager','Wareneingang','ja',null,null,'wöchentlich'),
+ /* Sonstiges */
+ T(8,'schaedlingskontrolle','Schädlingskontrolle','Sonstiges'),
+ T(135,'schaedlinge-spuren','Schädlingskontrolle: keine Spuren (Kot, Fraß, Insekten)','Sonstiges','ja',null,null,'wöchentlich'),
+ T(136,'schaedlingsfallen','Schädlingsfallen / Köderboxen geprüft','Sonstiges','ja',null,null,'monatlich'),
+ T(137,'lebensmittel-abgedeckt','Lebensmittel abgedeckt & beschriftet (Datum)','Sonstiges'),
+ T(138,'roh-gegart-getrennt','Roh / gegart getrennt gelagert','Sonstiges','ja',null,null,'täglich','Kreuzkontamination vermeiden: Rohes unten, Fertiges oben'),
+ T(139,'thermometer','Thermometer vorhanden & funktioniert','Sonstiges','ja',null,null,'monatlich')]}
 let S=load(), user=null, picked=null, currentTable=null, currentCat='Getränke', karteCat='Getränke', editingProduct=null, discount=0, discountReason='', imbissItems=[], imbissCat='Getränke';
-function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccp:{},times:[],cash:[],revenue:0,nextTable:1,menu:JSON.parse(JSON.stringify(MENU)),cats:['Getränke','Speisen','Dessert'],employees:[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}],settings:{business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'},payments:[],dayCloses:[],vouchers:[],voucherSeq:1,backup:{last:null,remindAfter:null},demo:{startedAt:null,remindAfter:null,noInterest:false}}}
-function load(){try{var x=JSON.parse(localStorage.getItem('ordergastro-demo-rohling-v2'));if(!x)return blank();if(!x.menu)x.menu=JSON.parse(JSON.stringify(MENU));if(!x.cats){x.cats=[];x.menu.forEach(function(m){if(x.cats.indexOf(m.cat)<0)x.cats.push(m.cat)})}if(!x.employees)x.employees=[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}];if(!x.settings)x.settings={business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'};if(!x.payments)x.payments=[];if(!x.dayCloses)x.dayCloses=[];if(!x.vouchers)x.vouchers=[];if(!x.voucherSeq)x.voucherSeq=1;if(!x.backup||typeof x.backup!=='object')x.backup={last:null,remindAfter:null};if(!x.demo||typeof x.demo!=='object')x.demo={startedAt:null,remindAfter:null,noInterest:false};if(!('startedAt' in x.demo))x.demo.startedAt=null;if(!('remindAfter' in x.demo))x.demo.remindAfter=null;if(!('noInterest' in x.demo))x.demo.noInterest=false;return x}catch(e){return blank()}}
+function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccpTasks:seedHaccpTasks(),haccpLog:[],times:[],cash:[],revenue:0,nextTable:1,menu:JSON.parse(JSON.stringify(MENU)),cats:['Getränke','Speisen','Dessert'],employees:[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}],settings:{business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'},payments:[],dayCloses:[],vouchers:[],voucherSeq:1,backup:{last:null,remindAfter:null},demo:{startedAt:null,remindAfter:null,noInterest:false}}}
+function load(){try{var x=JSON.parse(localStorage.getItem('ordergastro-demo-rohling-v2'));if(!x)return blank();if(!x.menu)x.menu=JSON.parse(JSON.stringify(MENU));if(!x.cats){x.cats=[];x.menu.forEach(function(m){if(x.cats.indexOf(m.cat)<0)x.cats.push(m.cat)})}if(!x.employees)x.employees=[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}];if(!x.settings)x.settings={business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'};if(!x.payments)x.payments=[];if(!x.dayCloses)x.dayCloses=[];if(!x.vouchers)x.vouchers=[];if(!x.voucherSeq)x.voucherSeq=1;if(!x.backup||typeof x.backup!=='object')x.backup={last:null,remindAfter:null};if(!x.demo||typeof x.demo!=='object')x.demo={startedAt:null,remindAfter:null,noInterest:false};if(!('startedAt' in x.demo))x.demo.startedAt=null;if(!('remindAfter' in x.demo))x.demo.remindAfter=null;if(!('noInterest' in x.demo))x.demo.noInterest=false;haccpEnsureTasks(x);if(!Array.isArray(x.haccpLog))x.haccpLog=[];return x}catch(e){return blank()}}
 function save(){try{localStorage.setItem('ordergastro-demo-rohling-v2',JSON.stringify(S))}catch(e){} renderHead()}
 function eur(n){return Number(n||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -365,7 +433,151 @@ function addStock(){const n=document.getElementById('stockName').value.trim();if
  save();render()}
 function adjustStock(i,d){if(!S.stock[i])return;S.stock[i].qty=Math.max(0,S.stock[i].qty+d);save();toast(S.stock[i].name+': '+S.stock[i].qty);render()}
 function deleteStock(i){if(!confirm('Lagerartikel wirklich löschen?'))return;S.stock.splice(i,1);save();toast('Gelöscht');render()}
-function toggleHaccp(i){S.haccp[i]=!S.haccp[i];save();toast(S.haccp[i]?'✅ Erledigt: '+HACCP[i]:'Wieder offen: '+HACCP[i]);render()}
+
+function haccpEnsureTasks(x){if(!Array.isArray(x.haccpTasks)||!x.haccpTasks.length)x.haccpTasks=seedHaccpTasks();
+ var seed=seedHaccpTasks(),byId={};seed.forEach(function(t){byId[t.id]=t});
+ x.haccpTasks.forEach(function(t){var sd=byId[t.id];
+  if(sd&&t.id<=14&&!t.key){t.key=sd.key;if(!t.group)t.group=sd.group;if(!t.freq)t.freq=sd.freq;if(t.hint===undefined)t.hint=sd.hint||''}
+  if(!t.group)t.group=HACCP_GROUPS.indexOf(t.area)>=0?t.area:'Sonstiges';
+  if(!t.freq)t.freq='täglich';if(t.hint===undefined)t.hint=''});
+ var have={};x.haccpTasks.forEach(function(t){if(t.key)have[t.key]=1});
+ seed.forEach(function(t){if(!have[t.key]&&!x.haccpTasks.some(function(y){return y.id===t.id}))x.haccpTasks.push(Object.assign({},t))});
+ return x.haccpTasks}
+let _haccpTab='heute',_haccpGroup='Alle';window._haccpPhotos={};let _haccpDraft={};
+function haccpDayKey(ts){var d=new Date(ts||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function haccpGroupOf(x){return HACCP_GROUPS.indexOf(x.group)>=0?x.group:(HACCP_GROUPS.indexOf(x.area)>=0?x.area:'Sonstiges')}
+function haccpSortTasks(list){return list.slice().sort(function(a,b){return HACCP_GROUPS.indexOf(haccpGroupOf(a))-HACCP_GROUPS.indexOf(haccpGroupOf(b))||HACCP_FREQS.indexOf(a.freq||'täglich')-HACCP_FREQS.indexOf(b.freq||'täglich')||(a.id||0)-(b.id||0)})}
+function haccpMyTasks(){return haccpSortTasks((S.haccpTasks||[]).filter(function(x){return x.active!==false}))}
+function haccpSollText(x){if(x.type!=='temp')return'';function f(v){return String(v).replace('-','−').replace('.',',')}
+ if(x.min!==null&&x.min!==undefined&&x.max!==null&&x.max!==undefined)return'Soll '+f(x.min)+' bis '+f(x.max)+' °C';
+ if(x.min!==null&&x.min!==undefined)return'Soll mind. '+f(x.min)+' °C';
+ if(x.max!==null&&x.max!==undefined)return'Soll max. '+f(x.max)+' °C';return''}
+function haccpPeriodStart(freq){var d=new Date();d.setHours(0,0,0,0);
+ if(freq==='wöchentlich'){d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+ if(freq==='monatlich'){d.setDate(1);return d.getTime()}
+ if(freq==='jährlich'){d.setMonth(0,1);return d.getTime()}
+ if(freq==='alle 2 Jahre')return Date.now()-730*86400000;
+ if(freq==='bei Bedarf')return 0;return d.getTime()}
+function haccpPeriodEntry(task){var from=haccpPeriodStart(task.freq||'täglich');
+ return (S.haccpLog||[]).find(function(e){return e.taskId===task.id&&e.ts>=from})}
+function haccpDue(task){return (task.freq||'täglich')!=='bei Bedarf'&&!haccpPeriodEntry(task)}
+function haccpValueText(e){if(!e)return'offen';
+ if(e.type==='temp')return String(e.value).replace('.',',')+' °C'+(e.ok?' ✓':' ⚠ Abweichung');
+ return e.value?'Ja ✓':'Nein ⚠'}
+function haccpSaveEntry(task,value,note){var ok=task.type==='temp'?(value>=(task.min==null?-999:task.min)&&value<=(task.max==null?999:task.max)):!!value;
+ var day=haccpDayKey();S.haccpLog=S.haccpLog||[];
+ var photo=window._haccpPhotos[task.id]||'';delete window._haccpPhotos[task.id];delete _haccpDraft[task.id];
+ var old=S.haccpLog.find(function(e){return e.taskId===task.id&&e.date===day});
+ var entry={id:old?old.id:('h'+Date.now()+'-'+task.id),ts:Date.now(),date:day,taskId:task.id,title:task.title,
+  area:haccpGroupOf(task),group:haccpGroupOf(task),freq:task.freq||'täglich',type:task.type,value:value,ok:ok,
+  note:note||'',photo:photo||(old?old.photo:''),by:user||'Demo',role:user||'Demo'};
+ if(old)Object.assign(old,entry);else S.haccpLog.unshift(entry);
+ S.haccpLog.sort(function(a,b){return b.ts-a.ts});save();render();
+ toast(ok?'✅ HACCP gespeichert: '+task.title:'⚠ Abweichung gespeichert: '+task.title+' – bitte Maßnahme notieren')}
+function haccpAnswer(id,yes){var task=(S.haccpTasks||[]).find(function(x){return x.id===id});if(!task)return;
+ if(yes)return haccpSaveEntry(task,true,'');
+ var note=prompt('⚠ '+task.title+' – Nein: was ist zu tun?\nMaßnahme / Notiz:','');
+ if(note===null)return;haccpSaveEntry(task,false,note)}
+function haccpMinusToggle(inputId){var el=document.getElementById(inputId);if(!el)return;
+ var v=String(el.value||'').trim();el.value=v.charAt(0)==='-'?v.slice(1):'-'+v;
+ var id=inputId.replace('ht_','');_haccpDraft[id]=el.value;el.focus()}
+function haccpTempSave(id){var task=(S.haccpTasks||[]).find(function(x){return x.id===id});if(!task)return;
+ var el=document.getElementById('ht_'+id);
+ var v=parseFloat(String(el?el.value:'').replace(',','.').replace('−','-'));
+ if(isNaN(v)||v<-50||v>250){toast((task.max==null?0:task.max)<0?'Temperatur eingeben, z. B. -18 (Minus steht schon da)':'Temperatur eingeben, z. B. 4,5');return}
+ if((task.max==null?0:task.max)<0&&v>0)v=-v;
+ var ok=v>=(task.min==null?-999:task.min)&&v<=(task.max==null?999:task.max);
+ if(ok)return haccpSaveEntry(task,v,'');
+ var note=prompt('⚠ Temperatur-Abweichung: '+String(v).replace('.',',')+' °C ('+haccpSollText(task)+')\nMaßnahme / Notiz:','');
+ if(note===null)return;haccpSaveEntry(task,v,note)}
+function haccpPhotoPicked(id,inp){var f=inp.files&&inp.files[0];if(!f)return;
+ var img=new Image();img.onload=function(){var max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
+  var c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  window._haccpPhotos[id]=c.toDataURL('image/jpeg',0.75);URL.revokeObjectURL(img.src);
+  render();toast('📷 Foto bereit – jetzt Ja/Nein oder Temperatur speichern')};
+ img.src=URL.createObjectURL(f)}
+function haccpPhotoView(id){var e=(S.haccpLog||[]).find(function(x){return String(x.id)===String(id)});if(!e||!e.photo)return;
+ var w=window.open('','_blank');if(w){w.document.write('<title>HACCP-Foto</title><p>'+esc(e.title)+' · '+esc(haccpValueText(e))+' · '+esc(e.by)+'</p><img src="'+e.photo+'" style="max-width:100%">');w.document.close()}}
+function haccpReportPdf(days){var from=Date.now()-days*86400000;
+ var list=(S.haccpLog||[]).filter(function(e){return e.ts>=from});
+ var lines=['OrderGastro HACCP-Bericht (Demo)','Zeitraum: '+(days===1?'heute':'letzte 7 Tage'),'Erstellt: '+new Date().toLocaleString('de-DE'),''];
+ if(!list.length)lines.push('Keine Einträge.');
+ list.forEach(function(e){lines.push(new Date(e.ts).toLocaleString('de-DE')+' · '+(e.ok?'OK':'ABWEICHUNG')+' · '+e.title+' · '+haccpValueText(e)+' · '+e.by+(e.note?' · '+e.note:''))});
+ lines.push('','Unterstützt die HACCP-Dokumentation, ersetzt kein betriebsspezifisches HACCP-Konzept.');
+ var blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='haccp-bericht-'+(days===1?'tag':'woche')+'.txt';a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},2000);toast('📄 Bericht gespeichert')}
+function haccpTaskEdit(id){if(!isBoss()){toast('🔒 Aufgaben nur Chef/Admin');return}
+ var x=(S.haccpTasks||[]).find(function(t){return t.id===id});
+ var isNew=!x;if(isNew)x={id:Date.now(),title:'',group:'Reinigung',freq:'täglich',type:'ja',min:null,max:null,hint:'',active:true};
+ var title=prompt('Aufgabe, z. B. Personal-Toiletten gereinigt',x.title);if(title===null||!title.trim())return;
+ var group=prompt('Gruppe: '+HACCP_GROUPS.join(' / '),haccpGroupOf(x));if(group===null)return;
+ if(HACCP_GROUPS.indexOf(group)<0){toast('Gruppe genau so schreiben: '+HACCP_GROUPS.join(', '));return}
+ var freq=prompt('Wie oft? '+HACCP_FREQS.join(' / '),x.freq||'täglich');if(freq===null)return;
+ if(HACCP_FREQS.indexOf(freq)<0){toast('Bitte genau wählen: '+HACCP_FREQS.join(', '));return}
+ var type=prompt('Art: ja = Ja/Nein antippen, temp = Temperatur eingeben',x.type||'ja');if(type===null)return;
+ if(type!=='ja'&&type!=='temp'){toast('Bitte ja oder temp eingeben');return}
+ var min=null,max=null;
+ if(type==='temp'){var a=prompt('Temperatur min °C (leer = keine Grenze)',x.min==null?'':x.min);if(a===null)return;
+  var b=prompt('Temperatur max °C (leer = keine Grenze)',x.max==null?'':x.max);if(b===null)return;
+  min=a.trim()===''?null:parseFloat(a.replace(',','.'));max=b.trim()===''?null:parseFloat(b.replace(',','.'))}
+ var hint=prompt('Hinweis (optional)',x.hint||'');if(hint===null)return;
+ Object.assign(x,{title:title.trim(),group:group,area:group,freq:freq,type:type,min:min,max:max,hint:hint});
+ if(isNew)S.haccpTasks.push(x);save();render();toast('Aufgabe gespeichert')}
+function haccpTaskToggle(id){if(!isBoss()){toast('🔒 Aufgaben nur Chef/Admin');return}
+ var x=(S.haccpTasks||[]).find(function(t){return t.id===id});if(!x)return;
+ x.active=x.active===false;save();render();toast('Aufgabe '+(x.active?'an':'aus')+': '+x.title)}
+function renderHaccp(){var el=document.getElementById('haccpList');if(!el)return;
+ haccpEnsureTasks(S);if(!Array.isArray(S.haccpLog))S.haccpLog=[];
+ var tabs=[['heute','✅ Heute'],['verlauf','🕘 Verlauf'],['bericht','📄 Bericht']];
+ if(isBoss())tabs.push(['aufgaben','⚙️ Aufgaben']);
+ if(_haccpTab==='aufgaben'&&!isBoss())_haccpTab='heute';
+ var head='<div class="haccp-tabs">'+tabs.map(function(t){return '<button class="'+(_haccpTab===t[0]?'on':'')+'" onclick="_haccpTab=\''+t[0]+'\';render()">'+t[1]+'</button>'}).join('')+'</div>';
+ var tasks=haccpMyTasks(),open=tasks.filter(haccpDue);
+ function chips(){function openIn(g){return tasks.filter(function(x){return haccpGroupOf(x)===g&&haccpDue(x)}).length}
+  return '<div class="haccp-chips"><button class="'+(_haccpGroup==='Alle'?'on':'')+'" onclick="_haccpGroup=\'Alle\';render()">Alle ('+open.length+' offen)</button>'+
+  HACCP_GROUPS.map(function(g){return '<button class="'+(_haccpGroup===g?'on':'')+'" onclick="_haccpGroup=\''+g+'\';render()">'+g+' ('+openIn(g)+')</button>'}).join('')+'</div>'}
+ function filtered(list){return _haccpGroup==='Alle'?list:list.filter(function(x){return haccpGroupOf(x)===_haccpGroup})}
+ var body='';
+ if(_haccpTab==='verlauf'){var list=S.haccpLog.slice();
+  body=list.length?list.map(function(e){return '<div class="card haccp-item '+(e.ok?'ok':'dev')+'"><b>'+(e.ok?'✅':'⚠')+' '+esc(e.title)+'</b><div class="muted">'+new Date(e.ts).toLocaleString('de-DE')+' · '+esc(e.group||e.area||'')+' · '+esc(haccpValueText(e))+' · '+esc(e.by)+(e.note?' · '+esc(e.note):'')+(e.photo?' · 📷 Foto':'')+'</div>'+
+   (e.photo?'<button style="margin-top:8px" onclick="haccpPhotoView(\''+e.id+'\')">📷 Foto</button>':'')+'</div>'}).join('')
+   :'<div class="card">Noch keine Einträge. Heute antippen, dann steht es hier.</div>'}
+ else if(_haccpTab==='bericht'){var today=S.haccpLog.filter(function(e){return e.date===haccpDayKey()});
+  var week=S.haccpLog.filter(function(e){return e.ts>=Date.now()-7*86400000});
+  var dev=week.filter(function(e){return !e.ok}).length;
+  body='<div class="card"><h3>📄 Bericht für die Kontrolle</h3><p>Heute: <b>'+today.length+' Einträge</b> · Woche: <b>'+week.length+' Einträge</b> · Abweichungen Woche: <b>'+dev+'</b></p>'+
+  '<p>'+(open.length?'⚠ <b>Noch fällig: '+open.length+' Punkte</b> ('+HACCP_GROUPS.map(function(g){return g+' '+open.filter(function(x){return haccpGroupOf(x)===g}).length}).join(' · ')+')':'✅ <b>Alle fälligen Punkte erledigt.</b>')+'</p>'+
+  '<p class="muted">Wer, wann, was – mit Gruppen, Temperaturen, Soll-Werten und Abweichungen. Als Bericht speichern oder ausdrucken und der Kontrolle zeigen.</p>'+
+  '<div class="grid"><button class="primary" onclick="haccpReportPdf(1)">📄 Tagesbericht</button><button onclick="haccpReportPdf(7)">📄 Wochenbericht</button></div>'+
+  '<p class="muted">Unterstützt die HACCP-Dokumentation, ersetzt kein betriebsspezifisches HACCP-Konzept, keine Beratung und keine amtliche Kontrolle.</p></div>'}
+ else if(_haccpTab==='aufgaben'){var all=haccpSortTasks(S.haccpTasks||[]);
+  body='<p class="muted">Chef legt fest, was geprüft wird. Alle Rollen sehen dieselbe Liste. Punkte lassen sich anlegen, ändern und an/aus schalten.</p>'+chips()+
+  '<button class="primary" onclick="haccpTaskEdit(0)">+ Aufgabe anlegen</button>'+
+  filtered(all).map(function(x){return '<div class="card"><b>'+(x.active===false?'⏸ ':'🧼 ')+esc(x.title)+'</b><div class="muted">'+esc(haccpGroupOf(x))+' · '+esc(x.freq||'täglich')+' · '+(x.type==='temp'?esc(haccpSollText(x)):'Ja/Nein')+(x.hint?' · '+esc(x.hint):'')+(x.active===false?' · aus':'')+'</div>'+
+   '<div class="grid" style="margin-top:8px"><button class="primary" onclick="haccpTaskEdit('+x.id+')">Bearbeiten</button><button onclick="haccpTaskToggle('+x.id+')">'+(x.active===false?'An':'Aus')+'</button></div></div>'}).join('')}
+ else{var devs=tasks.filter(function(x){var e=haccpPeriodEntry(x);return e&&!e.ok});
+  var doneN=tasks.filter(function(x){return haccpPeriodEntry(x)}).length;
+  body='<div class="haccp-progress">'+doneN+'/'+tasks.length+' ok · '+open.length+' offen</div>'+
+  (devs.length?'<div class="devbanner">⚠ '+devs.length+' Abweichung(en) – bitte nachholen / erneut messen und wieder abhaken: '+devs.map(function(x){return esc(x.title)}).join(', ')+'</div>':'')+chips()+
+  filtered(tasks).map(function(x){var e=haccpPeriodEntry(x),photo=window._haccpPhotos[x.id];
+   var minus=(x.max==null?0:x.max)<0,freq=x.freq||'täglich';
+   var status=e?(' · '+(freq==='bei Bedarf'?'zuletzt: ':'erledigt: ')+haccpValueText(e)+' · '+new Date(e.ts).toLocaleString('de-DE')+' · '+esc(e.by))
+    :(freq==='bei Bedarf'?' · bei Bedarf antippen':' · noch offen');
+   var draft=_haccpDraft[x.id]!==undefined?_haccpDraft[x.id]:(minus?'-':'');
+   var ph=minus?'-18':((x.min==null?0:x.min)>=65?String(x.min):'°C');
+   return '<div class="card haccp-item '+(e?(e.ok?'ok':'dev'):'')+'"><b style="font-size:19px">'+(e?(e.ok?'✅':'⚠'):'🧼')+' '+esc(x.title)+'</b>'+
+   '<div class="muted" style="margin:6px 0 12px">'+esc(haccpGroupOf(x))+' · '+esc(freq)+(x.type==='temp'?' · '+esc(haccpSollText(x)):'')+(x.hint?' · '+esc(x.hint):'')+status+(photo?' · 📷 Foto bereit':'')+'</div>'+
+   (x.type==='temp'
+    ?'<div class="temp-row"><button class="minus" title="Minus an/aus" onclick="haccpMinusToggle(\'ht_'+x.id+'\')">'+(minus?'−':'+/−')+'</button>'+
+     '<input id="ht_'+x.id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(draft)+'" placeholder="'+ph+'" aria-label="'+esc(x.title)+' in Grad Celsius" oninput="_haccpDraft['+x.id+']=this.value" onkeydown="if(event.key===\'Enter\')haccpTempSave('+x.id+')">'+
+     '<button class="save" onclick="haccpTempSave('+x.id+')">Speichern</button></div>'
+    :'<div class="ja-row"><button class="good" onclick="haccpAnswer('+x.id+',true)">✅ Ja</button><button class="danger" onclick="haccpAnswer('+x.id+',false)">Nein</button></div>')+
+   '<label class="photo-label">📷 Foto optional<input type="file" accept="image/*" capture="environment" style="display:none" onchange="haccpPhotoPicked('+x.id+',this)"></label></div>'}).join('')+
+  '<p class="muted">Foto optional: erst 📷, dann speichern. Ersetzt kein betriebsspezifisches HACCP-Konzept.</p>'}
+ el.innerHTML=head+body}
+
 function stamp(kind){const n=document.getElementById('timeName').value.trim()||user||'Mitarbeiter';
  S.times.unshift({name:n,kind:kind,time:new Date().toLocaleString('de-DE')});save();toast('✅ '+kind+': '+n);render()}
 function addCash(){const t=document.getElementById('cashText').value.trim();
@@ -533,7 +745,7 @@ function render(){
   :'<div class="card">Noch keine Bons. Küche und Theke sind getrennt, Wartezeit läuft automatisch mit.</div>';
  document.getElementById('resList').innerHTML=S.reservations.length?S.reservations.map(function(r,ri){return '<div class="card"><b>'+esc(r.name)+'</b> · '+esc(r.table)+'<br><span class="muted">'+esc(String(r.when||'').replace('T',' '))+' · '+esc(r.persons)+' Personen</span><button class="danger" style="margin-top:10px" onclick="deleteReservation('+ri+')">Reservierung löschen</button></div>'}).join(''):'<div class="card">Noch keine Reservierungen.</div>';
  document.getElementById('stockList').innerHTML=S.stock.length?S.stock.map(function(s,si){return '<div class="card"><div class="row"><span>'+esc(s.name)+(s.qty<=3?' <b>⚠️ wenig Bestand</b>':'')+'</span><b>'+esc(s.qty)+'</b></div><div class="grid"><button onclick="adjustStock('+si+',-1)">− 1</button><button onclick="adjustStock('+si+',1)">+ 1</button></div><button class="danger" style="margin-top:10px" onclick="deleteStock('+si+')">Artikel löschen</button></div>'}).join(''):'<div class="card">Noch keine Lagerartikel. Tipp: Artikelname wie in der Karte, dann zieht der Bon den Bestand ab.</div>';
- document.getElementById('haccpList').innerHTML=HACCP.map(function(h,i){return '<div class="card"><button class="'+(S.haccp[i]?'good':'')+'" onclick="toggleHaccp('+i+')">'+(S.haccp[i]?'✅ ':'⬜ ')+h+'</button></div>'}).join('');
+ renderHaccp();
  document.getElementById('timeList').innerHTML=S.times.map(function(x){return '<div class="card"><b>'+esc(x.kind)+'</b> · '+esc(x.name)+'<br><span class="muted">'+esc(x.time)+'</span></div>'}).join('');
  document.getElementById('cashSum').textContent=eur(S.cash.reduce(function(a,c){return a+c.amount},0));
  var _ts={};S.times.forEach(function(x){_ts[x.name]=_ts[x.name]||{};_ts[x.name][x.kind]=(_ts[x.name][x.kind]||0)+1});
