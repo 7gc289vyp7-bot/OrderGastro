@@ -504,6 +504,10 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
 .weektable th:first-child,.weektable td:first-child{text-align:left}
 .weektable .g{color:var(--gruen);font-weight:900}.weektable .r{color:var(--rot);font-weight:900}.weektable .y{color:var(--gelb);font-weight:900}
 .backupbar{background:#fff3d6;border:2px solid var(--gelb-solid);border-radius:14px;padding:14px;margin:10px 0}
+
+#scr-kitchen .officebtnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+#scr-kitchen .officebtn{min-height:52px;padding:8px 12px}
+@media(max-width:640px){#scr-kitchen .officebtnrow{grid-template-columns:1fr}}
 </style></head><body>
 <div style="background:#b85c48;color:#fff;text-align:center;padding:8px 12px;font:700 15px Arial">DEMO zum Testen · Code DEMO-2026 · Küche/Büro 1300 · Test-Zimmer 214, 315, 901–907 · keine echten Patientendaten</div>
 <header>
@@ -634,9 +638,9 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
  <div class="ktabs" style="margin-top:10px">
   <button class="ktab on" id="tab-totals" onclick="ktab('totals')">Gesamtzahlen<small>Pro Tag getrennt</small></button>
   <button class="ktab" id="tab-upload" onclick="ktab('upload')">📷 Speiseplan hochladen<small>Bild/PDF – ganze Woche</small></button>
+  <button class="ktab" id="tab-week" onclick="ktab('week')">Woche<small>Übersicht für Einkauf</small></button>
   <button class="ktab" id="tab-menu" onclick="ktab('menu')">Wochenplan<small>Menüs je Tag pflegen</small></button>
   <button class="ktab" id="tab-printer" onclick="ktab('printer')">Drucker<small>Bondrucker auswählen und Testbon drucken</small></button>
-  <button class="ktab" id="tab-office" onclick="ktab('office')">Büro-Verbindung<small>Vom Büro-PC</small></button>
   <button class="ktab" id="tab-settings" onclick="ktab('settings')">Einstellungen<small>Klinik, Zimmer, Sonderkost, Code</small></button>
  </div>
  <div id="k-totals" class="pages">
@@ -644,7 +648,6 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
   <div id="demobar-kitchen"></div>
   <div class="daybtns" id="totalsdays"></div>
   <div class="counts" id="totals" data-split data-split-wrap="counts splitone"></div>
-  <div class="panel" data-split><h3>Wochen-Übersicht Küche (nächste 7 Tage, für Einkauf)</h3><div id="weekoverview" data-split></div><div class="btnrow"><button class="btn ghost" onclick="printWeek()">Wochen-Übersicht drucken</button></div></div>
   <div class="panel" data-split><h3>Abgemeldet</h3><div id="abgemeldet" data-split></div></div>
   <div class="panel" data-split><h3>Sonderkost / Allergien</h3><div id="special" data-split></div></div>
   <div class="btnrow" data-split><button class="btn dark" id="totalsprint" onclick="printTotals()">Gesamtzahlen-Bon drucken</button><button class="btn ghost" onclick="printAllTotals()">Alle Bons drucken</button><button class="btn ghost hidden" id="demoreset" onclick="demoReset()">Demo zurücksetzen</button></div>
@@ -653,6 +656,12 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
    <button class="btn dark officebtn" onclick="ktab('office')">Büro-Zugang / Backoffice<small>Büro-Verbindung öffnen</small></button>
   </div>
   <p class="ipinfo" id="ipinfo"></p>
+ </div>
+ <div id="k-week" class="pages hidden">
+  <div class="panel" style="margin-top:0" data-split><h3>Wochen-Übersicht Küche</h3>
+  <p class="sub">Nächste 7 Tage ab morgen: Grün, Rot, Gelb und Abgemeldete pro Tag, für den Einkauf.</p>
+  <div id="weekoverview"></div>
+  <div class="btnrow"><button class="btn primary" onclick="printWeek()">Wochen-Übersicht drucken</button></div></div>
  </div>
  <div id="k-upload" class="pages hidden">
   <div class="uploadbox" data-split>
@@ -2112,7 +2121,7 @@ function paginateScreen(name,opts){
  if(PAGER_SCREENS[name])paginate(PAGER_SCREENS[name][0],PAGER_SCREENS[name][1],opts);
 }
 function paginateKitchen(opts){
- var active=["totals","upload","menu","printer","office","settings"].filter(function(t){
+ var active=["totals","week","upload","menu","printer","office","settings"].filter(function(t){
   return !$("k-"+t).classList.contains("hidden")})[0]||"totals";
  paginate("k-"+active,"kitchen-pager",opts);
 }
@@ -2509,13 +2518,14 @@ function codeKey(d){
 function ktab(t){
  restoreAllPagers();
  ["totals","upload","menu","printer","office","settings"].forEach(function(x){
-  $("tab-"+x).classList.toggle("on",t===x);
+  var tb=$("tab-"+x);if(tb)tb.classList.toggle("on",t===x);
   $("k-"+x).classList.toggle("hidden",t!==x);
  });
  if(t==="menu")renderEdit();
  if(t==="printer")renderPrinters();
  if(t==="office")renderOffice();
  if(t==="totals")renderTotals();
+ if(t==="week"){renderWeek();renderBackup();}
  if(t==="settings")renderSettings();
  paginateKitchen({reset:true});
 }
@@ -2574,8 +2584,7 @@ function weekRows(){var rows=[],sums={gruen:0,rot:0,gelb:0,total:0,abgemeldet:0}
  return {rows:rows,sums:sums}}
 function renderWeek(){var w=weekRows(),el=$("weekoverview");if(!el)return;
  var h='<div class="weekwrap"><table class="weektable"><tr><th>Tag</th><th>Grün</th><th>Rot</th><th>Gelb</th><th>Gesamt</th><th>Abgem.</th></tr>';
- w.rows.forEach(function(r){h+='<tr><td><b>'+dayName(r.date)+'</b> '+fmtDate(r.date)+
-  '<br><small>'+esc(r.dishes.gruen)+' / '+esc(r.dishes.rot)+(r.dishes.gelb?' / '+esc(r.dishes.gelb):'')+'</small></td>'+
+ w.rows.forEach(function(r){h+='<tr><td><b>'+dayName(r.date)+'</b> '+fmtDate(r.date)+'</td>'+
   '<td class="g">'+r.c.gruen+'×</td><td class="r">'+r.c.rot+'×</td><td class="y">'+(r.gelbOn||r.c.gelb?r.c.gelb+'×':'–')+
   '</td><td><b>'+r.c.total+'</b></td><td>'+r.c.abgemeldet+'</td></tr>'});
  h+='<tr><td><b>Woche gesamt</b></td><td class="g">'+w.sums.gruen+'×</td><td class="r">'+w.sums.rot+
