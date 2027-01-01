@@ -315,7 +315,7 @@ input[type=text]{min-height:46px;padding:9px 14px}
 .fstep.on{background:var(--accent);color:#fff}.fstep.on span{background:#fff;color:var(--accent2)}
 .fstep.done{background:#f9e3d8;color:#7c3524}.fstep.done span{background:var(--accent);color:#fff}
 .menus.two{grid-template-columns:repeat(2,1fr)}
-.menu .dessert{margin-top:6px;background:#f9e3d8;border-radius:10px;padding:6px 10px;color:#7c3524}
+.menu .dessert{margin-top:6px;background:#f9e3d8;border:2px solid #e0cbb9;border-radius:10px;padding:6px 10px;color:#7c3524}
 .menus.two .menu h3{font-size:clamp(1.2rem,2.8vmin,1.6rem)}
 .daybtns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .daybtn{flex:1 1 150px;min-width:0;border:3px solid var(--line);background:#fff;border-radius:16px;
@@ -647,7 +647,7 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
   <div class="daybtns" id="editdays"></div>
   <div id="edithint"></div>
   <div class="editgrid" id="menuedit" data-split data-split-wrap="editgrid splitone"></div>
-  <label class="switch" id="gelbwrap"><input type="checkbox" id="gelbon"> Menü Gelb anbieten</label>
+  <label class="switch" id="gelbwrap"><input type="checkbox" id="gelbon"> 3. Menü (Gelb) anbieten – nur wenn es eins gibt</label>
   <div class="btnrow" data-split><button class="btn primary" id="savemenu" onclick="saveMenu()">Speichern &amp; freigeben</button></div>
   <div id="savemsg" data-split></div>
  </div>
@@ -1054,7 +1054,7 @@ function ensurePlan(data, todayIso) {
       data.plan[date] = defaultMenuFor(date);
     }
     data.plan[date].date = date;
-    if (isWeekend(date)) data.plan[date].gelbOn = false; // Sa/So immer nur grün/rot
+    if (isWeekend(date) || !String((data.plan[date].gelb || {}).dish || '').trim()) data.plan[date].gelbOn = false; // Gelb nur als vorhandenes 3. Menü, Sa/So nie
   }
   // menu = Haupt-Wahltag (Kompatibilität + Kopfzeile)
   data.menu = data.plan[targetsFor(todayIso)[0]];
@@ -1071,7 +1071,7 @@ function saveMenuFor(data, menu, todayIso) {
   const date = isIso(menu && menu.date) ? menu.date : targetsFor(todayIso)[0];
   const m = {
     date,
-    gelbOn: isWeekend(date) ? false : !!menu.gelbOn,
+    gelbOn: isWeekend(date) ? false : !!(menu.gelbOn && menu.gelb && String(menu.gelb.dish || '').trim()),
     dessert: menu.dessert || '',
     gruen: menu.gruen || dish('', '', ''),
     rot: menu.rot || dish('', '', ''),
@@ -1108,7 +1108,7 @@ function addChoices(data, picks, opts) {
     seen.add(p.date);
     const menu = menuFor(data, p.date);
     if (!['gruen', 'rot', 'gelb'].includes(p.color)) return 'Menü nicht gültig.';
-    if (p.color === 'gelb' && !menu.gelbOn) {
+    if (p.color === 'gelb' && !(menu.gelbOn && menu.gelb && String(menu.gelb.dish || '').trim())) {
       return isWeekend(p.date)
         ? 'Am Wochenende gibt es nur Menü Grün (vegetarisch) und Menü Rot (mit Fleisch).'
         : 'Menü Gelb wird an diesem Tag nicht angeboten.';
@@ -1180,7 +1180,7 @@ function totalsText(data, dateIso) {
   let t = '============================\n   GESAMTZAHLEN KUECHE\n============================\n' +
     dayName(dateIso) + ', ' + fmtDate(dateIso) + '\n' +
     'Menue Gruen: ' + c.gruen + 'x\nMenue Rot:   ' + c.rot + 'x\n';
-  if (menuFor(data, dateIso).gelbOn) t += 'Menue Gelb:  ' + c.gelb + 'x\n';
+  if ((menuFor(data, dateIso).gelbOn && menuFor(data, dateIso).gelb && String(menuFor(data, dateIso).gelb.dish || '').trim()) || c.gelb) t += 'Menue Gelb:  ' + c.gelb + 'x\n';
   t += '----------------------------\nGESAMT:      ' + c.total + '\n' +
     'Abgemeldet:  ' + c.abgemeldet + (c.abgemeldeteZimmer.length
       ? ' (Zimmer ' + c.abgemeldeteZimmer.join(', ') + ')' : '') + '\n';
@@ -2269,7 +2269,7 @@ function renderStep(){
  }).join(""):"";
  $("flowprogress").classList.toggle("hidden",total<=1);
  var m=$("menus");m.innerHTML="";
- var colors=["gruen","rot"].concat(menu.gelbOn&&!isWeekend(date)?["gelb"]:[]);
+ var colors=["gruen","rot"].concat(menu.gelbOn&&!isWeekend(date)&&menu.gelb&&String(menu.gelb.dish||"").trim()?["gelb"]:[]);
  m.className="menus"+(colors.length===2?" two":"");
  colors.forEach(function(col){
   var d=menu[col]||{};
@@ -2278,7 +2278,7 @@ function renderStep(){
   b.innerHTML='<span class="check">✓</span>'+
    '<span class="tx"><span class="tag '+col+'">'+esc(colorLabel(date,col))+'</span>'+
    '<h3>'+esc(d.dish||"")+'</h3><p>'+esc(d.side||"")+'</p>'+
-   (menu.dessert?'<p class="dessert">Dessert: <b>'+esc(menu.dessert)+'</b></p>':"")+
+   (menu.dessert?'<p class="dessert">Dessert dazu: <b>'+esc(menu.dessert)+'</b></p>':"")+
    (d.allergens?'<p class="alg">Allergene: '+esc(d.allergens)+'</p>':"")+'</span>';
   b.onclick=function(){sel=col;$("confirm").disabled=false;
    document.querySelectorAll("#menus .menu").forEach(function(x){x.classList.remove("sel")});
@@ -2396,7 +2396,7 @@ function renderTotals(){
  restoreAllPagers();
  dayButtons("totalsdays",totalsDay,"setTotalsDay");
  var c=countsFor(totalsDay),h="";
- ["gruen","rot"].concat(menuOf(totalsDay).gelbOn?["gelb"]:[]).forEach(function(col){
+ ["gruen","rot"].concat((menuOf(totalsDay).gelbOn&&menuOf(totalsDay).gelb&&String(menuOf(totalsDay).gelb.dish||"").trim())||c.gelb?["gelb"]:[]).forEach(function(col){
   h+='<div class="count '+col+'"><div class="n">'+c[col]+'×</div><div class="l">'+esc(colorLabel(totalsDay,col))+'</div></div>'});
  h+='<div class="count gesamt"><div class="n">'+c.total+'</div><div class="l">Gesamt '+dayName(totalsDay)+'</div></div>';
  h+='<div class="count abgemeldet"><div class="n">'+c.abgemeldet+'</div><div class="l">Abgemeldet '+dayName(totalsDay)+'</div></div>';
@@ -2414,7 +2414,7 @@ function totalsTextFor(date){
  var c=countsFor(date);
  var t="============================\n   GESAMTZAHLEN KUECHE\n"+clinicName()+"\n============================\n"+
   dayName(date)+", "+fmtDate(date)+"\nMenue Gruen: "+c.gruen+"x\nMenue Rot:   "+c.rot+"x\n";
- if(menuOf(date).gelbOn)t+="Menue Gelb:  "+c.gelb+"x\n";
+ if((menuOf(date).gelbOn&&menuOf(date).gelb&&String(menuOf(date).gelb.dish||"").trim())||c.gelb)t+="Menue Gelb:  "+c.gelb+"x\n";
  t+="----------------------------\nGESAMT:      "+c.total+"\n"+
   "Abgemeldet:  "+c.abgemeldet+(c.abgemeldeteZimmer.length?" (Zimmer "+c.abgemeldeteZimmer.join(", ")+")":"")+"\n";
  var sp=state.choices.filter(function(x){return x.date===date&&x.comment});
@@ -2459,7 +2459,7 @@ function renderEdit(){
   '<div><label>Allergene · '+esc(COLORS[col].name)+'</label><input type="text" id="e-'+col+'-allergens" value="'+esc(d.allergens||"")+'"></div>'+
   '</div></div>';
  });
- h+='<div class="editcard" data-split><div class="top"><span class="tag" style="background:var(--accent)">Dessert</span></div>'+
+ h+='<div class="editcard" data-split><div class="top"><span class="tag" style="background:var(--accent)">Dessert dazu</span></div>'+
   '<div class="fields" data-split><div><label>Dessert für '+dayName(editDay)+'</label>'+
   '<input type="text" id="e-dessert" value="'+esc(menu.dessert||"")+'"></div></div></div>';
  $("menuedit").innerHTML=h;
@@ -2484,6 +2484,7 @@ function saveMenu(){
    allergens:$("e-"+col+"-allergens").value,photo:""}
    :(old[col]||{dish:"",side:"",allergens:"",photo:""});
  });
+ if(!menu.gelb||!String(menu.gelb.dish||"").trim())menu.gelbOn=false;
  var r=Native.saveMenu(JSON.stringify(menu));
  $("savemsg").innerHTML='<div class="banner '+(r==="OK"?"ok":"err")+'">'+(r==="OK"?"Gespeichert für "+dayName(editDay)+". "+guestVisibilityNote(editDay):esc(r))+'</div>';
  load();renderEdit();paginateKitchen({jumpTo:"savemsg"});
