@@ -497,8 +497,15 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
 .officebtn small{font-weight:600;font-size:.92rem;opacity:.85}
 .officebtnrow{margin-top:14px}
 @media (max-width:640px){.officebtn{min-height:62px;font-size:1.12rem}}
+.weektable{width:100%;border-collapse:collapse;font-size:clamp(.82rem,2.4vw,1rem)}
+.weekwrap{overflow-x:auto}
+@media(max-width:640px){.weektable th,.weektable td{padding:6px 3px}.weektable small{display:block;line-height:1.25}}
+.weektable th,.weektable td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+.weektable th:first-child,.weektable td:first-child{text-align:left}
+.weektable .g{color:var(--gruen);font-weight:900}.weektable .r{color:var(--rot);font-weight:900}.weektable .y{color:var(--gelb);font-weight:900}
+.backupbar{background:#fff3d6;border:2px solid var(--gelb-solid);border-radius:14px;padding:14px;margin:10px 0}
 </style></head><body>
-<div style="background:#b85c48;color:#fff;text-align:center;padding:8px 12px;font:700 15px Arial">DEMO zum Testen · Code DEMO-2026 · Küche/Büro 1300 · keine echten Patientendaten</div>
+<div style="background:#b85c48;color:#fff;text-align:center;padding:8px 12px;font:700 15px Arial">DEMO zum Testen · Code DEMO-2026 · Küche/Büro 1300 · Test-Zimmer 214, 315, 901–907 · keine echten Patientendaten</div>
 <header>
  <img class="logo" id="brandlogo" alt="MEDIAN">
  <div style="min-width:0">
@@ -633,9 +640,11 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
   <button class="ktab" id="tab-settings" onclick="ktab('settings')">Einstellungen<small>Klinik, Zimmer, Sonderkost, Code</small></button>
  </div>
  <div id="k-totals" class="pages">
+  <div id="backupbar"></div>
   <div id="demobar-kitchen"></div>
   <div class="daybtns" id="totalsdays"></div>
   <div class="counts" id="totals" data-split data-split-wrap="counts splitone"></div>
+  <div class="panel" data-split><h3>Wochen-Übersicht Küche (nächste 7 Tage, für Einkauf)</h3><div id="weekoverview" data-split></div><div class="btnrow"><button class="btn ghost" onclick="printWeek()">Wochen-Übersicht drucken</button></div></div>
   <div class="panel" data-split><h3>Abgemeldet</h3><div id="abgemeldet" data-split></div></div>
   <div class="panel" data-split><h3>Sonderkost / Allergien</h3><div id="special" data-split></div></div>
   <div class="btnrow" data-split><button class="btn dark" id="totalsprint" onclick="printTotals()">Gesamtzahlen-Bon drucken</button><button class="btn ghost" onclick="printAllTotals()">Alle Bons drucken</button><button class="btn ghost hidden" id="demoreset" onclick="demoReset()">Demo zurücksetzen</button></div>
@@ -717,9 +726,9 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
     <div class="setfield"><label for="set-hint">Speiseplan-Link / Hinweis (optional)</label>
      <input type="text" id="set-hint" placeholder="z. B. Link oder Ablageort des Speiseplans">
      <p class="hint">Wird im Reiter „Menüplan-Upload“ angezeigt, damit die Küche weiß, wo der aktuelle Plan liegt. Hochladen geht dort wie bisher (Foto/PDF/Excel/CSV).</p></div>
-    <div class="setfield"><label for="set-rooms">Zimmer (optional)</label>
+    <div class="setfield"><label for="set-rooms">Zimmerliste (gültige Zimmer)</label>
      <input type="text" id="set-rooms" placeholder="z. B. 101-120, 201-220 oder leer = alle Zimmer">
-     <p class="hint">Nur zur Übersicht für die Küche. Leer lassen, wenn alle Zimmernummern erlaubt sind – Patienten geben weiter nur ihre Zimmernummer ein.</p></div>
+     <p class="hint">Gültige Zimmer eintragen, z. B. 101-120, 201-220. Falsche Zimmernummern werden dann abgefangen. Leer = alle Nummern erlaubt (Demo: nur Test-Zimmer 214, 315, 901–907).</p><p class="hint" id="roomsinfo"></p></div>
     <div class="setfield"><label for="set-special">Sonderkost / Allergie (Auswahl für Patienten)</label>
      <input type="text" id="set-special" placeholder="Vegetarisch, Laktosefrei, Glutenfrei, Salzarm">
      <p class="hint">Mit Komma trennen. Diese Knöpfe sehen Patienten bei der Menüwahl, Freitext geht zusätzlich.</p></div>
@@ -732,6 +741,12 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
    </div>
    <div id="setmsg" data-split></div>
    <div class="btnrow" data-split><button class="btn primary" onclick="saveSettings()">Einstellungen speichern</button></div>
+  </div>
+  <div class="panel" data-split>
+   <h3>💾 Monatliche Sicherung auf USB-Stick</h3>
+   <p class="sub" id="backupinfo">Einmal im Monat erinnert die App die Küche. Sicherung enthält alle Wahlen, Abmeldungen, Speisepläne und Einstellungen, lokal auf dem Stick, keine Cloud.</p>
+   <div id="backupmsg" data-split></div>
+   <div class="btnrow" data-split><button class="btn primary" onclick="backupStick()">💾 Sicherung auf USB-Stick machen</button><button class="btn ghost" onclick="backupSnooze()">Später erinnern</button></div>
   </div>
   <div class="notfall" data-split>
    <h3>Notfallknopf</h3>
@@ -781,8 +796,8 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
 
 <script>
 'use strict';
-/* Menüwahl-Kernlogik 1.4.4 · Hersteller: OrderGastro – Datums-/Wochenendregeln, ohne Electron testbar.
-   Regeln (Küche, 17.12.2026):
+/* Menüwahl-Kernlogik 1.4.5 · Hersteller: OrderGastro – Datums-/Wochenendregeln, ohne Electron testbar.
+   Regeln (Pierre/Chef, 17.12.2026):
    - Mo–Do: Wahl nur für morgen. Vor Freitag sehen Gäste KEINE Montag-/
      Wochenend-Menüs (auch keine Vorschau/Teaser der Gerichte).
    - Gast sieht immer nur das Menü für den nächsten Tag (heute für morgen:
@@ -802,9 +817,13 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
      startet den normalen Ablauf für die noch fehlenden Zieltermine.
    - Einstellungen (Klinikname/Standort/Bestellschluss/Küche-Code/
      Speiseplan-Hinweis) liegen in data.settings, damit eine andere
-     Klinik die App ohne Neubau nutzen kann. */
+     Klinik die App ohne Neubau nutzen kann.
+   - 1.4.5: Zimmerliste (Küche/Büro pflegt gültige Zimmer, falsche
+     Nummern werden abgefangen; Demo ehrlich nur Test-Zimmer),
+     Wochen-Übersicht Küche (Grün/Rot/Gelb je Tag für Einkauf),
+     monatliche Sicherungs-Erinnerung auf USB-Stick. */
 
-const VERSION = '1.4.4';
+const VERSION = '1.4.5';
 const MANUFACTURER = 'OrderGastro';
 const DAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
@@ -866,6 +885,53 @@ function cutoffLabel(settings) { return normalizeSettings(settings).cutoff; }
 function isClosed(settings, nowMinutes, demo) {
   if (demo) return false;
   return Number(nowMinutes) >= cutoffMinutes(settings);
+}
+
+/* ---- Zimmerliste (1.4.5) ---- */
+const DEMO_ROOMS = ['214', '315', '901', '902', '903', '904', '905', '906', '907'];
+/** "101-120, 201, 305-310" -> {rooms:Set|null, invalid:[...]}. Leer = keine Liste. */
+function parseRooms(spec) {
+  const text = String(spec || '').trim();
+  if (!text) return { rooms: null, invalid: [] };
+  const rooms = new Set(), invalid = [];
+  for (const raw of text.split(/[,;\s]+/).filter(Boolean)) {
+    const m = raw.match(/^(\d{1,4})-(\d{1,4})$/);
+    if (m) {
+      const a = Number(m[1]), b = Number(m[2]);
+      if (b < a || b - a > 999) { invalid.push(raw); continue; }
+      for (let n = a; n <= b; n++) rooms.add(String(n));
+    } else if (/^\d{1,4}$/.test(raw)) rooms.add(String(Number(raw)));
+    else invalid.push(raw);
+  }
+  return { rooms: rooms.size ? rooms : null, invalid };
+}
+/**
+ * Gültiges Zimmer? Gepflegte Liste gilt immer. Ohne Liste: Demo ehrlich
+ * nur Test-Zimmer, Echtbetrieb alle Nummern (Küche soll Liste pflegen).
+ */
+function roomCheck(data, room, demo) {
+  const r = String(room == null ? '' : room).trim();
+  if (!/^\d{1,4}$/.test(r)) return { ok: false, reason: 'format',
+    message: 'Bitte eine gültige Zimmernummer eingeben.' };
+  const norm = String(Number(r));
+  const parsed = parseRooms(settingsOf(data).rooms);
+  if (parsed.rooms) {
+    return parsed.rooms.has(norm) ? { ok: true, room: norm, source: 'liste' }
+      : { ok: false, reason: 'nicht-in-liste', room: norm,
+          message: 'Zimmer ' + norm + ' gibt es hier nicht. Bitte Nummer prüfen oder an die Küche wenden.' };
+  }
+  if (demo) {
+    return DEMO_ROOMS.includes(norm) ? { ok: true, room: norm, source: 'demo' }
+      : { ok: false, reason: 'demo', room: norm,
+          message: 'Demo: Zimmer ' + norm + ' gibt es in der Demo nicht. Test-Zimmer sind ' +
+            DEMO_ROOMS.join(', ') + '.' };
+  }
+  return { ok: true, room: norm, source: 'offen' };
+}
+function roomListInfo(data, demo) {
+  const parsed = parseRooms(settingsOf(data).rooms);
+  return { configured: !!parsed.rooms, count: parsed.rooms ? parsed.rooms.size : 0,
+    invalid: parsed.invalid, demoRooms: demo ? DEMO_ROOMS.slice() : [] };
 }
 
 /** Wahltage in geführter Reihenfolge für einen gegebenen (echten/simulierten) Heute-Tag. */
@@ -968,7 +1034,7 @@ function guestRoomStatus(data, room, todayIso, opts) {
     todayAbsence: pick(data.absences, todayIso),
     targetChoices: choices.filter((c) => targets.includes(c.date)),
     targetAbsences: absences.filter((a) => targets.includes(a.date)),
-    missingTargets, closed,
+    missingTargets, closed, roomCheck: roomCheck(data, room, opts.demo),
     canChoose: missingTargets.length > 0 && !closed,
     nextLabel: nextChoiceLabel(todayIso, missingTargets),
   };
@@ -982,7 +1048,7 @@ function guestCanSeeMenu(todayIso, dateIso) {
 function dish(d, s, a) { return { dish: d, side: s, allergens: a, photo: '' }; }
 
 
-/* Echter MEDIAN-Speiseplan (Beispielwoche 21.–27.12.2026, von OrderGastro):
+/* Echter MEDIAN-Speiseplan (Beispielwoche 21.–27.12.2026, von Pierre):
    Grün = Nachhaltiger Genuss, Rot = Leben & Balance, dazu Dessert pro Tag. */
 const WEEK = {
   1: { gruen: dish('Gemüsemaultaschen', 'mit Wurzelgemüsejus, Geschmolzene Zwiebeln', ''),
@@ -1002,7 +1068,7 @@ const WEEK = {
 };
 
 
-/* Echte Speisepläne Januar 2027 (MEDIAN catering, von OrderGastro, Wochen
+/* Echte Speisepläne Januar 2027 (MEDIAN catering, von Pierre, Wochen
    04.01.–10.01.2027 und 11.01.–17.01.2027; Quelle: Demo-Prototyp
    ts-spaces/menuwahl-terminal-prototyp). Grün = Nachhaltiger Genuss,
    Rot = Leben & Balance, Dessert pro Tag. Diese datumsgenauen Pläne haben
@@ -1119,6 +1185,7 @@ function addChoices(data, picks, opts) {
   const seen = new Set();
   for (const p of picks) {
     if (!p.room) return 'Zimmernummer fehlt.';
+    const rc = roomCheck(data, p.room, demo); if (!rc.ok) return rc.message; p.room = rc.room;
     if (!allowed.includes(p.date)) return 'Für ' + dayName(p.date) + ', ' + fmtDate(p.date) + ' kann heute nicht gewählt werden.';
     if (seen.has(p.date)) return 'Doppelte Wahl für ' + dayName(p.date) + '.';
     seen.add(p.date);
@@ -1159,6 +1226,7 @@ function addAbsences(data, picks, opts) {
   const seen = new Set();
   for (const p of picks) {
     if (!p.room) return 'Zimmernummer fehlt.';
+    const rc = roomCheck(data, p.room, demo); if (!rc.ok) return rc.message; p.room = rc.room;
     if (!allowed.includes(p.date)) return 'Für ' + dayName(p.date) + ', ' + fmtDate(p.date) + ' kann heute nicht abgemeldet werden.';
     if (seen.has(p.date)) return 'Doppelte Abmeldung für ' + dayName(p.date) + '.';
     seen.add(p.date);
@@ -1207,6 +1275,52 @@ function totalsText(data, dateIso) {
   return t + '============================\n';
 }
 
+
+/** Wochen-Übersicht Küche/Einkauf: nächste 7 Tage ab morgen, Grün/Rot/Gelb je Tag. */
+function weekOverview(data, todayIso) {
+  const days = [];
+  const sums = { gruen: 0, rot: 0, gelb: 0, total: 0, abgemeldet: 0 };
+  for (let i = 1; i <= 7; i++) {
+    const date = addDays(todayIso, i);
+    const t = totalsFor(data, date), m = menuFor(data, date);
+    const gelbOn = !!(m.gelbOn && m.gelb && String(m.gelb.dish || '').trim());
+    days.push({ date, day: dayName(date), gruen: t.gruen, rot: t.rot, gelb: t.gelb,
+      total: t.total, abgemeldet: t.abgemeldet, special: t.special.length, gelbOn,
+      dishes: { gruen: (m.gruen || {}).dish || '', rot: (m.rot || {}).dish || '',
+        gelb: gelbOn ? m.gelb.dish : '', dessert: m.dessert || '' } });
+    for (const k of Object.keys(sums)) sums[k] += t[k];
+  }
+  return { from: days[0].date, to: days[6].date, days, sums };
+}
+function weekOverviewText(data, todayIso) {
+  const w = weekOverview(data, todayIso);
+  let t = '============================\n WOCHEN-UEBERSICHT KUECHE\n============================\n' +
+    fmtDate(w.from) + ' bis ' + fmtDate(w.to) + '\n';
+  for (const d of w.days) {
+    t += '----------------------------\n' + d.day + ', ' + fmtDate(d.date) + '\n' +
+      'Gruen ' + d.gruen + 'x' + (d.dishes.gruen ? ' (' + d.dishes.gruen + ')' : '') + '\n' +
+      'Rot   ' + d.rot + 'x' + (d.dishes.rot ? ' (' + d.dishes.rot + ')' : '') + '\n';
+    if (d.gelbOn || d.gelb) t += 'Gelb  ' + d.gelb + 'x' + (d.dishes.gelb ? ' (' + d.dishes.gelb + ')' : '') + '\n';
+    t += 'Gesamt ' + d.total + ', abgemeldet ' + d.abgemeldet +
+      (d.special ? ', Sonderkost ' + d.special : '') + '\n';
+  }
+  return t + '============================\nWoche gesamt: Gruen ' + w.sums.gruen +
+    ', Rot ' + w.sums.rot + ', Gelb ' + w.sums.gelb + ', Gesamt ' + w.sums.total +
+    ', abgemeldet ' + w.sums.abgemeldet + '\n============================\n';
+}
+
+/* ---- Monatliche Sicherung (1.4.5, wie Kasse) ---- */
+function backupInfo(data, todayIso) {
+  const last = isIso(data.lastBackupAt) ? data.lastBackupAt : '';
+  const snooze = isIso(data.backupSnoozeUntil) ? data.backupSnoozeUntil : '';
+  const hasData = (data.choices || []).length > 0 || (data.absences || []).length > 0;
+  const ageDays = last ? Math.round((parseIso(todayIso) - parseIso(last)) / 86400000) : null;
+  const due = hasData && (!last || ageDays >= 30) && !(snooze && snooze >= todayIso);
+  return { due, lastBackupAt: last, snoozeUntil: snooze, ageDays };
+}
+function markBackup(data, todayIso) { data.lastBackupAt = todayIso; data.backupSnoozeUntil = ''; return backupInfo(data, todayIso); }
+function snoozeBackup(data, todayIso) { data.backupSnoozeUntil = addDays(todayIso, 7); return backupInfo(data, todayIso); }
+
 /** Demo-Beispiele für alle Plantage (Wochenende ohne Gelb), einmal pro Woche. */
 function seedDemo(data, todayIso) {
   const dates = planDates(todayIso);
@@ -1239,6 +1353,8 @@ window.MWCore = {
   DEFAULT_SETTINGS, normalizeSettings, applySettings, settingsOf,
   cutoffMinutes, cutoffLabel, isClosed,
   seedDemo, demoSeedKey, dish, WEEK, JAN_PLAN,
+  DEMO_ROOMS, parseRooms, roomCheck, roomListInfo, weekOverview, weekOverviewText,
+  backupInfo, markBackup, snoozeBackup,
 };
 
 </script>
@@ -1246,7 +1362,7 @@ window.MWCore = {
 
 window.BRANDING={manufacturer:"OrderGastro",clinicName:"MEDIAN Klinik Moselschleife",logo:"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgNzIiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iTUVESUFOIj4KICA8IS0tIE5hY2hnZWJhdXRlcyBNRURJQU4tTG9nbzogdmllcmJsYWV0dHJpZ2VzIEJsdWV0ZW4tU3ltYm9sIGluIFRlcnJhY290dGEKICAgICAgICsgZ3JhdWVyIFNjaHJpZnR6dWcgKFZvcmJpbGQ6IG1lZGlhbi1rbGluaWtlbi5kZSkuCiAgICAgICBGdWVyIGFuZGVyZSBLbGluaWtlbiBkaWVzZSBEYXRlaSBlaW5mYWNoIGVyc2V0emVuLiAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNiODVjNDgiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPHBhdGggZD0iTTM2IDM2IEMyNSAyOSAyMyAxMCAzNiA0IEM0OSAxMCA0NyAyOSAzNiAzNiBaIi8+CiAgICA8cGF0aCBkPSJNMzYgMzYgQzQzIDI1IDYyIDIzIDY4IDM2IEM2MiA0OSA0MyA0NyAzNiAzNiBaIi8+CiAgICA8cGF0aCBkPSJNMzYgMzYgQzQ3IDQzIDQ5IDYyIDM2IDY4IEMyMyA2MiAyNSA0MyAzNiAzNiBaIi8+CiAgICA8cGF0aCBkPSJNMzYgMzYgQzI5IDQ3IDEwIDQ5IDQgMzYgQzEwIDIzIDI5IDI1IDM2IDM2IFoiLz4KICA8L2c+CiAgPHRleHQgeD0iODQiIHk9IjQ5IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzNCIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjUiIGZpbGw9IiM2YjZiNmIiPk1FRElBTjwvdGV4dD4KPC9zdmc+Cg==",logoAlt:"MEDIAN"};
 (function(){
- const core=window.MWCore, KEY='ordergastro-menuwahl-demo-v144';
+ const core=window.MWCore, KEY='ordergastro-menuwahl-demo-v145';
  let data;
  function fresh(){data={licensed:true,license:'DEMO-2026',plan:{},choices:[],absences:[],settings:{...core.DEFAULT_SETTINGS},simDay:'',printerName:''};core.ensurePlan(data,today());core.seedDemo(data,today());save();}
  function today(){const d=new Date();const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return core.effectiveToday(iso,data&&data.simDay||'',true);}
@@ -1254,7 +1370,7 @@ window.BRANDING={manufacturer:"OrderGastro",clinicName:"MEDIAN Klinik Moselschle
  try{data=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
  if(!data||!data.plan){fresh();}else{core.ensurePlan(data,today());if(data.demoSeeded!==core.demoSeedKey(today()))core.seedDemo(data,today());save();}
  window.Native={
-  getState:()=>{core.ensurePlan(data,today());return JSON.stringify({licensed:true,demo:true,version:core.VERSION,today:today(),realToday:today(),simDay:data.simDay||'',targets:core.targetsFor(today()),guestChoiceDates:core.guestChoiceDates(today()),guestVisibleChoiceDates:core.guestVisibleChoiceDates(today()),planDates:core.planDates(today()),plan:data.plan,menu:data.menu,choices:data.choices,absences:data.absences||[],settings:(({kitchenCode,...rest})=>rest)(core.settingsOf(data)),printerName:''});},
+  getState:()=>{core.ensurePlan(data,today());return JSON.stringify({licensed:true,demo:true,version:core.VERSION,today:today(),realToday:today(),simDay:data.simDay||'',targets:core.targetsFor(today()),guestChoiceDates:core.guestChoiceDates(today()),guestVisibleChoiceDates:core.guestVisibleChoiceDates(today()),planDates:core.planDates(today()),allPlanDates:[...new Set([...core.planDates(today()),...Object.keys(data.plan||{}).filter(d=>core.isIso(d)&&d>=core.addDays(today(),-1))])].sort(),plan:data.plan,menu:data.menu,choices:data.choices,absences:data.absences||[],settings:(({kitchenCode,...rest})=>rest)(core.settingsOf(data)),printerName:'',backup:core.backupInfo(data,today()),roomList:core.roomListInfo(data,true)});},
   activate:(code)=>code==='DEMO-2026'?'OK':'FEHLER',
   addChoice:(json)=>{const r=core.addChoices(data,JSON.parse(json),{todayIso:today(),hour:10,demo:true});save();return r;},
   addAbsence:(json)=>{const r=core.addAbsences(data,JSON.parse(json),{todayIso:today(),hour:10,demo:true});save();return r;},
@@ -1267,7 +1383,8 @@ window.BRANDING={manufacturer:"OrderGastro",clinicName:"MEDIAN Klinik Moselschle
   resetDemo:()=>{fresh();return 'OK';},
   setSimDay:(day)=>{data.simDay=['donnerstag','freitag','samstag','sonntag'].includes(day)?day:'';core.ensurePlan(data,today());save();return 'OK';},
   verifyKitchenCode:(code)=>String(code)===core.settingsOf(data).kitchenCode?'OK':'FEHLER',
-  saveSettings:(json)=>{const r=JSON.parse(json);if(String(r.currentCode)!==core.settingsOf(data).kitchenCode)return 'Aktueller Küche-Code ist falsch. Nichts gespeichert.';core.applySettings(data,r.settings||{});save();return 'OK';},
+  saveSettings:(json)=>{const r=JSON.parse(json);if(String(r.currentCode)!==core.settingsOf(data).kitchenCode)return 'Aktueller Küche-Code ist falsch. Nichts gespeichert.';if(r.settings&&r.settings.rooms){const pr=core.parseRooms(r.settings.rooms);if(pr.invalid.length)return 'Zimmerliste prüfen: ungültig ist '+pr.invalid.join(', ')+'. Beispiel: 101-120, 201-220.';}core.applySettings(data,r.settings||{});save();return 'OK';},
+  snoozeBackup:()=>{core.snoozeBackup(data,today());save();return 'OK';},
   emergencyRepair:()=>JSON.stringify({ok:true,backup:'Demo-Daten auf diesem Gerät',message:'Demo-Daten geprüft. Speisepläne und Wahlen bleiben erhalten.'})
  };
 })();
@@ -2083,7 +2200,7 @@ function reset(){
  $("comment").value="";renderChips();
  document.querySelectorAll("#chips .note").forEach(function(n){n.classList.remove("on")});
  renderRoom();show("room");
- $("headwhen").textContent="Bitte Zimmernummer eingeben · v"+(state.version||"1.4.4");
+ $("headwhen").textContent="Bitte Zimmernummer eingeben · v"+(state.version||"1.4.5");
  $("closedmsg").innerHTML="";
 }
 function renderChips(){
@@ -2252,8 +2369,25 @@ function continueChoice(){
 /* Geführter Ablauf: sonst nur morgen, Freitag Samstag -> Sonntag -> Montag.
    1.4.4: Wahl von heute / schon gewählte Zieltermine zeigen, fehlende
    Zieltermine per Zusatzknopf wählen – alte Wahl blockiert nie. */
+function parseRoomsUi(spec){var rooms=null,invalid=[];String(spec||"").split(/[,;\s]+/).filter(Boolean).forEach(function(raw){
+ var m=raw.match(/^(\d{1,4})-(\d{1,4})$/);
+ if(m){var a=+m[1],b=+m[2];if(b<a||b-a>999){invalid.push(raw);return}rooms=rooms||{};for(var n=a;n<=b;n++)rooms[String(n)]=true}
+ else if(/^\d{1,4}$/.test(raw)){rooms=rooms||{};rooms[String(+raw)]=true}else invalid.push(raw)});
+ return {rooms:rooms,invalid:invalid}}
+function roomCheckUi(){
+ var norm=String(parseInt(room,10));
+ if(!/^\d{1,4}$/.test(room))return {ok:false,message:"Bitte eine gültige Zimmernummer eingeben."};
+ var parsed=parseRoomsUi(settings().rooms);
+ if(parsed.rooms)return parsed.rooms[norm]?{ok:true,room:norm}:{ok:false,message:"Zimmer "+norm+" gibt es hier nicht. Bitte Nummer prüfen oder an die Küche wenden."};
+ if(isDemo()){var demoRooms=["214","315","901","902","903","904","905","906","907"];
+  return demoRooms.indexOf(norm)>=0?{ok:true,room:norm}:{ok:false,message:"Demo: Zimmer "+norm+" gibt es in der Demo nicht. Test-Zimmer sind "+demoRooms.join(", ")+"."};}
+ return {ok:true,room:norm};
+}
 function toMenu(){
  load();
+ var rc=roomCheckUi();
+ if(!rc.ok){$("closedmsg").innerHTML='<div class="banner err"><b>'+esc(rc.message)+'</b></div>';return}
+ room=rc.room;renderRoom();
  var status=roomStatus();
  if(status.existing.length||status.absences.length){showExisting(status);return}
  if(status.closed){
@@ -2278,7 +2412,7 @@ function renderStep(){
  if(dowOf(date)===0)sub+=" · Sonntag: Grün (Nachhaltiger Genuss) vegetarisch, Rot (Leben & Balance) Fleischgericht";
  if(dowOf(state.today)===5&&total>1)sub+=" · Heute ist Freitag: Sie wählen nacheinander für Samstag, Sonntag und Montag";
  $("menudate").textContent=sub;
- $("headwhen").textContent="Menü für "+dayName(date)+", "+fmtDate(date)+" · v"+(state.version||"1.4.4");
+ $("headwhen").textContent="Menü für "+dayName(date)+", "+fmtDate(date)+" · v"+(state.version||"1.4.5");
  $("abmeldenbtn").textContent=total>1?"Für "+dayName(date)+" abmelden":"Für morgen abmelden";
  $("flowprogress").innerHTML=total>1?flow.steps.map(function(d,i){
    return '<div class="fstep'+(i===flow.idx?" on":i<flow.idx?" done":"")+'"><span>'+(i<flow.idx?"✓":(i+1))+'</span>'+dayName(d).slice(0,2)+"<small>"+fmtDate(d).slice(0,6)+"</small></div>";
@@ -2397,7 +2531,7 @@ function renderKitchen(){
   (isDemo()&&state.simDay?" (Demo-Simulation)":"")+
   " · Wahl: "+state.targets.map(dayName).join(", ")+
   (isDemo()?" · Demo, Wahl offen":closed()?" · Wahl geschlossen ("+cutoff()+")":" · Wahl bis "+cutoff())+
-  " · "+clinicName()+" · v"+(state.version||"1.4.4");
+  " · "+clinicName()+" · v"+(state.version||"1.4.5");
  $("demobar-kitchen").innerHTML=demoBarHtml();
  var dr=$("demoreset");if(dr)dr.classList.toggle("hidden",!isDemo());
  var ex=$("exampleplan");if(ex)ex.classList.toggle("hidden",!isDemo());
@@ -2425,9 +2559,59 @@ function renderTotals(){
   :'<p class="sub">Niemand für '+dayName(totalsDay)+' abgemeldet.</p>';
  $("totalsprint").textContent="Bon "+dayName(totalsDay)+" drucken";
  var sp=state.choices.filter(function(x){return x.date===totalsDay&&x.comment});
+ renderWeek();renderBackup();
  $("special").innerHTML=sp.length?
   sp.map(function(x){return '<div class="specialrow"><b>Zimmer '+esc(x.room)+'</b> · '+esc(colorLabel(totalsDay,x.color))+'<br>'+esc(x.comment)+'</div>'}).join("")
   :'<p class="sub">Keine Hinweise für '+dayName(totalsDay)+'.</p>';
+}
+function addDaysUi(iso,n){var d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function weekRows(){var rows=[],sums={gruen:0,rot:0,gelb:0,total:0,abgemeldet:0};
+ for(var i=1;i<=7;i++){var date=addDaysUi(state.today,i),c=countsFor(date),m=menuOf(date);
+  var gelbOn=!!(m.gelbOn&&m.gelb&&String(m.gelb.dish||"").trim());
+  rows.push({date:date,c:c,gelbOn:gelbOn,dishes:{gruen:(m.gruen||{}).dish||"",rot:(m.rot||{}).dish||"",gelb:gelbOn?m.gelb.dish:""}});
+  ["gruen","rot","gelb","total","abgemeldet"].forEach(function(k){sums[k]+=c[k]})}
+ return {rows:rows,sums:sums}}
+function renderWeek(){var w=weekRows(),el=$("weekoverview");if(!el)return;
+ var h='<div class="weekwrap"><table class="weektable"><tr><th>Tag</th><th>Grün</th><th>Rot</th><th>Gelb</th><th>Gesamt</th><th>Abgem.</th></tr>';
+ w.rows.forEach(function(r){h+='<tr><td><b>'+dayName(r.date)+'</b> '+fmtDate(r.date)+
+  '<br><small>'+esc(r.dishes.gruen)+' / '+esc(r.dishes.rot)+(r.dishes.gelb?' / '+esc(r.dishes.gelb):'')+'</small></td>'+
+  '<td class="g">'+r.c.gruen+'×</td><td class="r">'+r.c.rot+'×</td><td class="y">'+(r.gelbOn||r.c.gelb?r.c.gelb+'×':'–')+
+  '</td><td><b>'+r.c.total+'</b></td><td>'+r.c.abgemeldet+'</td></tr>'});
+ h+='<tr><td><b>Woche gesamt</b></td><td class="g">'+w.sums.gruen+'×</td><td class="r">'+w.sums.rot+
+  '×</td><td class="y">'+w.sums.gelb+'×</td><td><b>'+w.sums.total+'</b></td><td>'+w.sums.abgemeldet+'</td></tr></table>';
+ el.innerHTML=h;}
+function weekText(){var w=weekRows(),t="============================\n WOCHEN-UEBERSICHT KUECHE\n============================\n";
+ w.rows.forEach(function(r){t+="----------------------------\n"+dayName(r.date)+", "+fmtDate(r.date)+
+  "\nGruen "+r.c.gruen+"x ("+r.dishes.gruen+")\nRot   "+r.c.rot+"x ("+r.dishes.rot+")\n"+
+  (r.gelbOn||r.c.gelb?"Gelb  "+r.c.gelb+"x ("+r.dishes.gelb+")\n":"")+
+  "Gesamt "+r.c.total+", abgemeldet "+r.c.abgemeldet+"\n"});
+ return t+"============================\nWoche gesamt: Gruen "+w.sums.gruen+", Rot "+w.sums.rot+
+  ", Gelb "+w.sums.gelb+", Gesamt "+w.sums.total+", abgemeldet "+w.sums.abgemeldet+"\n============================\n"}
+function printWeek(){var t=weekText();
+ $("kmsg").innerHTML='<div class="banner ok">'+esc(Native.printBon(t))+'</div>'+receiptChunks(t);
+ paginateKitchen({jumpTo:"kmsg"})}
+function renderBackup(){var b=state.backup||{},bar=$("backupbar"),info=$("backupinfo");
+ var txt=b.lastBackupAt?"Letzte Sicherung: "+fmtDate(b.lastBackupAt)+".":"Noch keine Sicherung auf Stick gemacht.";
+ if(info)info.innerHTML="Einmal im Monat erinnert die App die Küche. <b>"+esc(txt)+"</b> Sicherung enthält alle Wahlen, Abmeldungen, Speisepläne und Einstellungen, lokal auf dem Stick, keine Cloud.";
+ if(bar)bar.innerHTML=b.due?'<div class="backupbar"><b>💾 Sicherung auf USB-Stick machen</b><br>'+esc(txt)+
+  '<div class="btnrow"><button class="btn primary" onclick="backupStick()">Jetzt sichern</button>'+
+  '<button class="btn ghost" onclick="backupSnooze()">Später erinnern</button></div></div>':"";}
+function backupStick(){
+ if(!Native.backupToStick){$("backupmsg").innerHTML='<div class="banner warn">Sicherung auf Stick geht in der Windows-App am Terminal. In der Demo nur Vorschau, nichts wird gespeichert.</div>';return}
+ Native.backupToStick().then(function(r){try{r=JSON.parse(r)}catch(e){}
+  load();renderBackup();
+  var msg=r&&r.ok?'<div class="banner ok">Sicherung fertig: '+esc(r.folder||"")+'</div>'
+   :'<div class="banner warn">'+esc((r&&r.message)||"Sicherung abgebrochen.")+'</div>';
+  if($("backupmsg"))$("backupmsg").innerHTML=msg;
+  if($("kmsg"))$("kmsg").innerHTML=msg;
+  paginateKitchen();});
+}
+function backupSnooze(){
+ if(Native.snoozeBackup)Native.snoozeBackup();
+ load();renderBackup();
+ if($("backupmsg"))$("backupmsg").innerHTML='<div class="banner ok">Erinnerung in 7 Tagen wieder.</div>';
+ paginateKitchen();
 }
 function totalsTextFor(date){
  var c=countsFor(date);
@@ -2852,7 +3036,7 @@ function renderSettings(){
  $("set-location").value=st.location;
  $("set-cutoff").value=st.cutoff;
  $("set-hint").value=st.menuPlanHint;
- var sr=$("set-rooms");if(sr)sr.value=st.rooms||"";
+ var sr=$("set-rooms");if(sr)sr.value=st.rooms||"";var ri=$("roomsinfo");if(ri){var pr=parseRoomsUi(st.rooms);ri.textContent=pr.rooms?("Zimmerliste aktiv: "+Object.keys(pr.rooms).length+" gültige Zimmer. Falsche Nummern werden abgefangen."):(isDemo()?"Keine Zimmerliste: Demo lässt ehrlich nur Test-Zimmer 214, 315, 901–907 zu.":"Keine Zimmerliste: alle Nummern erlaubt. Bitte gültige Zimmer eintragen, damit falsche Nummern abgefangen werden.");}renderBackup();
  var ss=$("set-special");if(ss)ss.value=st.specialOptions||"";
  $("set-newcode").value="";$("set-curcode").value="";
 }
@@ -2918,10 +3102,10 @@ function notfallReport(){
  var report="MENUEWAHL FEHLERBERICHT\nKlinik: "+st.clinicName+(st.location?" ("+st.location+")":"")+
   "\nVersion: "+(state.version||"1.4.4")+"\nZeit: "+new Date().toLocaleString("de-DE")+
   "\nBestellschluss: "+st.cutoff+" Uhr\nSicherung: "+((lastEmergency&&lastEmergency.backup)||"keine")+
-  "\nBitte diesen Bericht an den Support / OrderGastro schicken und dazu sagen, was nicht geht.\n";
+  "\nBitte diesen Bericht an den Support / Pierre schicken und dazu sagen, was nicht geht.\n";
  var copied=false;
  try{if(Native.copyText)copied=Native.copyText(report)==="OK"}catch(e){}
- $("notfallbody").innerHTML='<p class="sub">Bitte den Fehlerbericht unten an den Support / OrderGastro schicken und dazu sagen, was nicht geht.'+
+ $("notfallbody").innerHTML='<p class="sub">Bitte den Fehlerbericht unten an den Support / Pierre schicken und dazu sagen, was nicht geht.'+
   (copied?" Er ist schon in die Zwischenablage kopiert.":"")+'</p>'+receiptChunks(report);
  $("notfallbtns").innerHTML=
   '<button class="btn primary" onclick="printNotfallReport()">Fehlerbericht als Bon drucken</button>'+
