@@ -24,8 +24,8 @@ nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px
 .demo-strip{margin-top:8px;background:#2a2118;border:1px solid #ff7a1a;color:#ffd9bd;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;display:inline-block}
 a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{margin:8px 0}
 </style></head><body>
-<header><h1>OrderGastro Demo</h1><div class="sub">Vom Gastronom für Gastronomen · Alles testen · keine Installation · kein App-Abo · Stand 2.6.43 · <span class="badge">DEMO</span></div>
-<div id="headInfo" class="sub"></div><div id="demoStrip" class="demo-strip"></div></header>
+<header><h1>OrderGastro Demo</h1><div class="sub">Vom Gastronom für Gastronomen · Alles testen · keine Installation · kein App-Abo · Stand 2.6.44 · <span class="badge">DEMO</span></div>
+<div id="headInfo" class="sub"></div><div id="demoStrip" class="demo-strip"></div><div id="offlineBar"></div></header>
 <main>
 <section id="screen-license">
  <div class="card"><h2>Demo freischalten</h2><p class="muted">Bitte Demo-Code eingeben. In der echten Version steht hier die Lizenz-Abfrage.</p>
@@ -105,8 +105,13 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
  <div class="card"><div class="sub">Betrag (Demo, keine echte Kartenzahlung)</div><div class="big" id="payTotal"></div>
  <label>Rabatt % (nur Admin/Chef, Grund wählen)</label>
  <div class="chips"><button class="chip" onclick="setDiscount(0,'')">0 %</button><button class="chip" onclick="setDiscount(10,'Stammgast')">10 % Stammgast</button><button class="chip" onclick="setDiscount(20,'Reklamation')">20 % Reklamation</button></div>
- <label>Gutschein €</label><input id="voucher" type="text" inputmode="decimal" placeholder="z. B. 5" oninput="renderPay()">
- <div class="row"><span>Nach Rabatt/Gutschein</span><b class="price" id="payFinal"></b></div>
+ <label>Trinkgeld € (optional)</label><input id="tip" type="text" inputmode="decimal" placeholder="z. B. 2" oninput="renderPay()">
+ <label>Trinkgeld für</label><select id="tipFor"></select>
+ <label>Gutschein-Code (QR in der echten Kasse scannen oder Code eintippen)</label>
+ <input id="voucher" type="text" placeholder="GS-2027-0001" style="text-transform:uppercase" oninput="renderPay()">
+ <button onclick="voucherCheckDemo()">🎟️ Gutschein prüfen</button>
+ <div id="voucherInfo" class="muted"></div>
+ <div class="row"><span>Zu zahlen (nach Rabatt/Gutschein, inkl. Trinkgeld)</span><b class="price" id="payFinal"></b></div>
  <label>Splitten auf Personen</label><input id="splitN" type="number" value="2" min="1" oninput="renderPay()">
  <div class="row"><span>Pro Person</span><b class="price" id="paySplit"></b></div>
  <div class="grid"><button class="good" onclick="pay('Bar')">💶 Bar</button>
@@ -146,7 +151,7 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
  <button onclick="stamp('Pause')">Pause</button><button class="primary" onclick="stamp('Gehen')">Gehen</button></div></div>
  <div class="card"><h3>Übersicht (Monat)</h3><div id="timeSummary"></div></div>
  <div class="card"><h3>👑 Gesamtstunden (Chef)</h3>
- <p class="muted">In der echten Version (Stand 2.6.43) sieht der Chef je Mitarbeiter Heute / Diese Woche / Monat gesamt – Arbeit, Krank und Urlaub getrennt, offene Schichten markiert. Zeiten werden bei jedem Stempeln sofort täglich gespeichert, ältere Zeiten wandern ins lokale Archiv und werden beim Export dazugeholt.</p>
+ <p class="muted">In der echten Version (Stand 2.6.44) sieht der Chef je Mitarbeiter Heute / Diese Woche / Monat gesamt – Arbeit, Krank und Urlaub getrennt, offene Schichten markiert. Zeiten werden bei jedem Stempeln sofort täglich gespeichert, ältere Zeiten wandern ins lokale Archiv und werden beim Export dazugeholt.</p>
  <div class="grid"><button class="primary" onclick="exportTimesExcel()">📊 Excel (Gesamtstunden)</button>
  <button onclick="exportTimesPdf()">📄 PDF (Gesamtstunden)</button></div>
  <button style="margin-top:10px" onclick="datevInfo()">🧾 DATEV-Export (LODAS / Lohn und Gehalt)</button>
@@ -190,7 +195,15 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
 <div class="row"><span>Diese Woche</span><b id="boRevenueWeek"></b></div>
 <div class="muted" id="boInfo"></div></div>
 <div class="card"><h3>Tagesabschluss</h3><p class="muted">Leere 0-€-Tische werden automatisch geschlossen. Warnung nur bei echten offenen Bestellungen.</p>
-<button class="primary" onclick="dayClose()">Tagesabschluss machen</button><div id="boDayClose"></div></div>
+<button class="primary" onclick="dayClose()">Tagesabschluss machen</button>
+<button class="primary" style="margin-top:10px" onclick="dayPdfChefDemo()">📄 Tagesabschluss-PDF an Chef</button>
+<p class="muted">PDF mit Umsatz, Zahlarten und Stornos wird lokal gespeichert, danach öffnet sich ein vorbereiteter Entwurf im Mail-Programm – PDF dort anhängen und selbst absenden. Nichts geht automatisch raus.</p>
+<div id="boDayClose"></div></div>
+<div class="card"><h3>🎟️ Gutscheine</h3>
+<p class="muted">Verkaufen: Betrag eingeben, Code entsteht automatisch. In der echten Kasse steht dazu ein QR-Code groß auf dem Bildschirm, an der Kasse wird er gescannt oder der Code eingetippt. Restguthaben bleibt automatisch erhalten, doppelt einlösen geht nicht.</p>
+<label>Betrag €</label><input id="vouAmount" type="text" inputmode="decimal" placeholder="z. B. 25">
+<button class="primary" style="margin-top:10px" onclick="voucherSellDemo()">🎟️ Gutschein verkaufen</button>
+<div id="vouList"></div></div>
 <div class="card"><h3>Berichte / Bons</h3><div id="boBons"></div></div>
 <div class="card"><h3>Mitarbeiter verwalten</h3><div id="boEmployees"></div>
 <label>Name</label><input id="empName" placeholder="z. B. Anna">
@@ -243,8 +256,8 @@ const PRICES=[['Lite',500],['Basis mit Mutterschiff',900],['Imbiss / Foodtruck',
  ['Alles mit Terminal/Tablet',2500]];
 const HACCP=['Kühlschrank Temperatur geprüft','Tiefkühler Temperatur geprüft','Heißhaltung Temperatur geprüft','Kalthaltung Temperatur geprüft','Hände gewaschen','Arbeitsflächen gereinigt','Schneidebretter gereinigt','Rückstellprobe genommen','Mindesthaltbarkeit geprüft','Wareneingang geprüft','Reinigungsplan erledigt','Abfall entsorgt'];
 let S=load(), user=null, picked=null, currentTable=null, currentCat='Getränke', karteCat='Getränke', editingProduct=null, discount=0, discountReason='', imbissItems=[], imbissCat='Getränke';
-function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccp:{},times:[],cash:[],revenue:0,nextTable:1,menu:JSON.parse(JSON.stringify(MENU)),cats:['Getränke','Speisen','Dessert'],employees:[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}],settings:{business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'},payments:[],dayCloses:[],backup:{last:null,remindAfter:null},demo:{startedAt:null,remindAfter:null,noInterest:false}}}
-function load(){try{var x=JSON.parse(localStorage.getItem('ordergastro-demo-rohling-v2'));if(!x)return blank();if(!x.menu)x.menu=JSON.parse(JSON.stringify(MENU));if(!x.cats){x.cats=[];x.menu.forEach(function(m){if(x.cats.indexOf(m.cat)<0)x.cats.push(m.cat)})}if(!x.employees)x.employees=[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}];if(!x.settings)x.settings={business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'};if(!x.payments)x.payments=[];if(!x.dayCloses)x.dayCloses=[];if(!x.backup||typeof x.backup!=='object')x.backup={last:null,remindAfter:null};if(!x.demo||typeof x.demo!=='object')x.demo={startedAt:null,remindAfter:null,noInterest:false};if(!('startedAt' in x.demo))x.demo.startedAt=null;if(!('remindAfter' in x.demo))x.demo.remindAfter=null;if(!('noInterest' in x.demo))x.demo.noInterest=false;return x}catch(e){return blank()}}
+function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccp:{},times:[],cash:[],revenue:0,nextTable:1,menu:JSON.parse(JSON.stringify(MENU)),cats:['Getränke','Speisen','Dessert'],employees:[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}],settings:{business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'},payments:[],dayCloses:[],vouchers:[],voucherSeq:1,backup:{last:null,remindAfter:null},demo:{startedAt:null,remindAfter:null,noInterest:false}}}
+function load(){try{var x=JSON.parse(localStorage.getItem('ordergastro-demo-rohling-v2'));if(!x)return blank();if(!x.menu)x.menu=JSON.parse(JSON.stringify(MENU));if(!x.cats){x.cats=[];x.menu.forEach(function(m){if(x.cats.indexOf(m.cat)<0)x.cats.push(m.cat)})}if(!x.employees)x.employees=[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}];if(!x.settings)x.settings={business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'};if(!x.payments)x.payments=[];if(!x.dayCloses)x.dayCloses=[];if(!x.vouchers)x.vouchers=[];if(!x.voucherSeq)x.voucherSeq=1;if(!x.backup||typeof x.backup!=='object')x.backup={last:null,remindAfter:null};if(!x.demo||typeof x.demo!=='object')x.demo={startedAt:null,remindAfter:null,noInterest:false};if(!('startedAt' in x.demo))x.demo.startedAt=null;if(!('remindAfter' in x.demo))x.demo.remindAfter=null;if(!('noInterest' in x.demo))x.demo.noInterest=false;return x}catch(e){return blank()}}
 function save(){try{localStorage.setItem('ordergastro-demo-rohling-v2',JSON.stringify(S))}catch(e){} renderHead()}
 function eur(n){return Number(n||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -280,7 +293,7 @@ function login(){const pin=document.getElementById('pin').value.trim();
  toast('✅ Angemeldet als '+user);if(maybeShowDemoReminder())return;show('home')}
 function logout(){user=null;picked=null;discount=0;discountReason='';document.getElementById('pin').value='';document.getElementById('pinBox').classList.add('hidden');document.getElementById('nav').classList.add('hidden');toast('Abgemeldet');show('login')}
 function addTable(){const t={id:'t'+Date.now()+'-'+S.nextTable,name:'Tisch '+S.nextTable++,items:[]};S.tables.push(t);save();toast('✅ '+t.name+' angelegt');render()}
-function openTable(id){currentTable=id;discount=0;discountReason='';var v=document.getElementById('voucher');if(v)v.value='';show('table')}
+function openTable(id){currentTable=id;discount=0;discountReason='';var v=document.getElementById('voucher');if(v)v.value='';var tp=document.getElementById('tip');if(tp)tp.value='';var vi=document.getElementById('voucherInfo');if(vi)vi.textContent='';show('table')}
 function table(){return S.tables.find(function(t){return t.id===currentTable})}
 function total(t){return t?t.items.reduce(function(a,i){return a+i.price*i.qty},0):0}
 function addItem(idx){const m=S.menu[idx],t=table();if(!t||!m)return;if(t.blocked){toast('🔒 Tisch ist blockiert – erst wieder frei machen');return}
@@ -294,12 +307,26 @@ function sendBon(){const t=table();if(!t)return;const open=t.items.filter(functi
  const by={};open.forEach(function(i){(by[i.station]=by[i.station]||[]).push(i);i.sent=true});
  open.forEach(function(i){var st2=S.stock.find(function(x){return x.name.toLowerCase()===i.name.toLowerCase()});if(st2)st2.qty=Math.max(0,st2.qty-i.qty)});
  Object.keys(by).forEach(function(st){S.bons.unshift({id:'b'+Date.now()+'-'+st,station:st,table:t.name,
-  text:by[st].map(function(i){return i.qty+'× '+i.name}).join(', '),time:new Date().toLocaleTimeString('de-DE')})});
+  text:by[st].map(function(i){return i.qty+'× '+i.name}).join(', '),time:new Date().toLocaleTimeString('de-DE'),ts:Date.now()})});
  save();toast('✅ Abgesendet: '+Object.keys(by).map(function(k){return by[k].reduce(function(a,i){return a+i.qty},0)+'× '+k}).join(', '));render()}
 function closeTable(){const t=table();if(!t)return;
  if(total(t)>0){toast('Tisch hat noch offene Artikel – erst abrechnen');return}
  S.tables=S.tables.filter(function(x){return x.id!==t.id});currentTable=null;save();toast('✅ Tisch geschlossen / frei');show('tables')}
-function finalSum(){var v=parseFloat(String((document.getElementById('voucher')||{}).value||'0').replace(',','.'))||0;return Math.max(0,total(table())*(1-discount/100)-Math.max(0,v))}
+function voucherDemo(){var code=String((document.getElementById('voucher')||{}).value||'').toUpperCase().match(/GS-\d{4}-\d{3,}/);if(!code)return null;return (S.vouchers||[]).find(function(v){return v.code===code[0]})||null}
+function voucherAmtDemo(){var v=voucherDemo();if(!v||v.status!=='aktiv')return 0;return Math.min(v.balance,total(table())*(1-discount/100))}
+function tipDemo(){return Math.max(0,parseFloat(String((document.getElementById('tip')||{}).value||'0').replace(',','.'))||0)}
+function voucherCheckDemo(){var el=document.getElementById('voucherInfo');var v=voucherDemo();
+ if(!v){el.textContent='❌ Gutschein nicht gefunden – Code prüfen (erst im Backoffice verkaufen).';return}
+ if(v.status!=='aktiv'){el.textContent='❌ Gutschein ist '+v.status+' – Rest '+eur(v.balance)+'.';return}
+ el.textContent='✓ Guthaben '+eur(v.balance)+' – eingelöst werden '+eur(voucherAmtDemo())+', Rest bleibt '+eur(v.balance-voucherAmtDemo())+'.';renderPay()}
+function voucherSellDemo(){if(!isBoss()){toast('🔒 Gutscheine nur Chef/Admin');return}
+ var amount=parseFloat(String(document.getElementById('vouAmount').value||'0').replace(',','.'))||0;
+ if(!(amount>0)){toast('Bitte Betrag eingeben');return}
+ var code;do{code='GS-'+new Date().getFullYear()+'-'+String(S.voucherSeq++).padStart(4,'0')}while(S.vouchers.some(function(v){return v.code===code}));
+ S.vouchers.push({code:code,amount:amount,balance:amount,status:'aktiv',history:[]});
+ document.getElementById('vouAmount').value='';save();render();
+ toast('🎟️ Gutschein '+code+' · '+eur(amount)+' – QR zeigt die echte Kasse groß auf dem Bildschirm')}
+function finalSum(){return Math.max(0,total(table())*(1-discount/100)-voucherAmtDemo()+tipDemo())}
 function setDiscount(d,r){if(user!=='Admin'&&user!=='Chef'){toast('Rabatt nur Admin/Chef');return}discount=d;discountReason=r;toast(d?('✅ Rabatt '+d+' % · '+r):'Rabatt entfernt');renderPay()}
 function renderPay(){var f=document.getElementById('payFinal');if(!f)return;var sum=finalSum();f.textContent=eur(sum);var n=Math.max(1,Math.floor(Number((document.getElementById('splitN')||{}).value||1))||1);document.getElementById('paySplit').textContent=eur(sum/n)+' × '+n}
 function blockTable(){var t=table();if(!t)return;t.blocked=!t.blocked;save();toast(t.blocked?'🔒 Tisch blockiert für Gruppe':'Tisch wieder frei');render()}
@@ -308,10 +335,21 @@ function removeImbiss(i){if(!imbissItems[i])return;if(imbissItems[i].qty>1)imbis
 function clearImbiss(){imbissItems=[];toast('Bon geleert');render()}
 function payImbiss(method){var sum=imbissItems.reduce(function(a,i){return a+i.price*i.qty},0);if(sum<=0){toast('Kein Artikel gewählt');return}S.revenue+=sum;S.payments.unshift({amount:sum,method:method,table:'Imbiss',time:new Date().toISOString()});S.bons.unshift({id:'b'+Date.now()+'-imbiss',station:'Küche',table:'Imbiss',text:imbissItems.map(function(i){return i.qty+'× '+i.name}).join(', '),time:new Date().toLocaleTimeString('de-DE')});S.cash.unshift({text:'Imbiss · '+method,amount:sum,time:new Date().toLocaleString('de-DE')});imbissItems=[];save();toast('✅ Imbiss bezahlt: '+eur(sum)+' · '+method);render()}
 function pay(method){const t=table();if(!t)return;const sum=finalSum();
- if(total(t)<=0){toast('Kein Betrag offen');return} discount=0;discountReason='';
- S.revenue+=sum;S.payments.unshift({amount:sum,method:method,table:t.name,time:new Date().toISOString()});S.cash.unshift({text:t.name+' · '+method,amount:sum,time:new Date().toLocaleString('de-DE')});
- S.tables=S.tables.filter(function(x){return x.id!==t.id});currentTable=null;var vv=document.getElementById('voucher');if(vv)vv.value='';save();
- toast('✅ Bezahlt: '+eur(sum)+' · '+method);show('home')}
+ if(total(t)<=0){toast('Kein Betrag offen');return}
+ var vou=voucherDemo(),vouAmt=voucherAmtDemo(),tip=tipDemo();
+ var tipFor=(document.getElementById('tipFor')||{}).value||user||'';
+ if(document.getElementById('voucher').value.trim()&&!vouAmt){toast('Gutschein geht so nicht – erst „Gutschein prüfen“ oder Feld leeren');return}
+ discount=0;discountReason='';
+ if(vou&&vouAmt>0){vou.balance=Math.round((vou.balance-vouAmt)*100)/100;
+  if(vou.balance<=0){vou.balance=0;vou.status='verbraucht'}
+  vou.history=vou.history||[];vou.history.push({amount:vouAmt,rest:vou.balance,table:t.name})}
+ S.revenue+=sum;S.payments.unshift({amount:sum,method:method,table:t.name,time:new Date().toISOString(),tip:tip,tipFor:tip>0?tipFor:'',voucher:vouAmt});
+ S.cash.unshift({text:t.name+' · '+method+(tip?' · Trinkgeld '+eur(tip)+' für '+tipFor:'')+(vouAmt?' · Gutschein '+eur(vouAmt):''),amount:sum,time:new Date().toLocaleString('de-DE')});
+ S.tables=S.tables.filter(function(x){return x.id!==t.id});currentTable=null;
+ var vv=document.getElementById('voucher');if(vv)vv.value='';
+ var tt=document.getElementById('tip');if(tt)tt.value='';
+ var vi=document.getElementById('voucherInfo');if(vi)vi.textContent='';save();
+ toast('✅ Bezahlt: '+eur(sum)+' · '+method+(vouAmt?' · Gutschein-Rest '+eur(vou.balance):''));show('home')}
 function addReservation(){const n=document.getElementById('resName').value.trim();if(!n){toast('Bitte Namen eingeben');return}
  var tbl=document.getElementById('resTable').value.trim()||'–',when=document.getElementById('resWhen').value,per=Math.max(1,Math.floor(Number(document.getElementById('resPersons').value||1))||1);
  if(!when){toast('Bitte Datum und Uhrzeit wählen');return}
@@ -374,6 +412,36 @@ function dayClose(){if(!isBoss()){toast('🔒 Nur Chef/Admin');return}
  else{msg='✅ Tagesabschluss fertig. Umsatz heute '+eur(S.revenue)+'. '+empty.length+' leere 0-€-Tische automatisch geschlossen.';S.dayCloses.unshift({time:new Date().toLocaleString('de-DE'),revenue:S.revenue});S.revenue=0}
  save();document.getElementById('boDayClose').innerHTML='<p><b>'+esc(msg)+'</b></p>';toast(msg);render();
  document.getElementById('boDayClose').innerHTML='<p><b>'+esc(msg)+'</b></p>'}
+function dayPdfChefDemo(){if(!isBoss()){toast('🔒 Nur Chef/Admin');return}
+ var byMethod={};S.payments.forEach(function(x){byMethod[x.method]=(byMethod[x.method]||0)+x.amount});
+ var tips=S.payments.reduce(function(a,x){return a+(x.tip||0)},0);
+ var lines=['OrderGastro Tagesabschluss (Demo)','Stand 2.6.44','',
+  'Umsatz heute: '+eur(S.revenue),'Trinkgeld: '+eur(tips),'',
+  'Zahlarten:'].concat(Object.keys(byMethod).map(function(k){return k+': '+eur(byMethod[k])}))
+  .concat(['','Stornos: 0 (Demo)','Offene Bons: '+S.bons.length,'',
+  'PDF lokal gespeichert, Mail-Entwurf vorbereitet - nichts automatisch gesendet.']);
+ var escPdf=function(t){return String(t).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,'')};
+ var stream='BT /F1 13 Tf 50 800 Td 18 TL '+lines.map(function(l){return '('+escPdf(l)+') Tj T*'}).join(' ')+' ET';
+ var objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+  '<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+ var pdf='%PDF-1.4\n',off=[];objs.forEach(function(o,i){off.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+ var xref=pdf.length;pdf+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+off.map(function(o){return String(o).padStart(10,'0')+' 00000 n '}).join('\n')+'\ntrailer << /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+ downloadFile('ordergastro-tagesabschluss-demo.pdf',pdf,'application/pdf');
+ var body=encodeURIComponent('Hallo,\n\nanbei der Tagesabschluss als PDF (bitte aus den Downloads anhängen).\nUmsatz: '+eur(S.revenue)+'\nTrinkgeld: '+eur(tips)+'\n\nViele Grüße');
+ window.open('mailto:?subject='+encodeURIComponent('Tagesabschluss – OrderGastro Demo')+'&body='+body,'_self');
+ toast('📄 PDF gespeichert – Mail-Entwurf geöffnet, PDF anhängen und selbst absenden')}
+var _demoWasOffline=false,_demoBackUntil=0;
+function renderOffline(){var el=document.getElementById('offlineBar');if(!el)return;
+ var online=navigator.onLine!==false;
+ if(!online){_demoWasOffline=true;_demoBackUntil=0}
+ if(online&&_demoWasOffline&&!_demoBackUntil)_demoBackUntil=Date.now()+15000;
+ if(online&&_demoBackUntil&&Date.now()>_demoBackUntil){_demoWasOffline=false;_demoBackUntil=0}
+ if(!online)el.innerHTML='<div style="background:#5a1a1a;color:#fff;border-radius:14px;padding:14px;text-align:center;margin-top:10px"><b style="font-size:22px">📡 WLAN weg – wird gespeichert</b><br>Einfach weiterarbeiten. In der echten Kasse speichern Handgeräte alles und übertragen automatisch, sobald das WLAN wieder da ist. Keine Doppelbuchung.</div>';
+ else if(_demoWasOffline)el.innerHTML='<div style="background:#14532d;color:#fff;border-radius:14px;padding:14px;text-align:center;margin-top:10px"><b style="font-size:22px">✅ Wieder verbunden</b><br>Alles übertragen – nichts ging verloren.</div>';
+ else el.innerHTML=''}
+window.addEventListener('offline',renderOffline);
+window.addEventListener('online',renderOffline);
 function addEmployee(){var n=document.getElementById('empName').value.trim(),r=document.getElementById('empRole').value,pin=document.getElementById('empPin').value.trim();
  if(!n){toast('Bitte Namen eingeben');return}if(pin.length<4){toast('PIN mindestens 4 Zahlen');return}
  var ex=S.employees.find(function(e){return e.name.toLowerCase()===n.toLowerCase()});
@@ -411,7 +479,7 @@ function exportTimesExcel(){var m=timesRows(),names=Object.keys(m);
  var ok=downloadFile('personalzeiten-gesamtstunden-demo.csv','\ufeff'+csv,'text/csv;charset=utf-8');
  toast(ok?'✅ Excel-Datei (CSV) erstellt – öffnet in deutschem Excel':'Excel-Export in dieser Umgebung nicht möglich')}
 function exportTimesPdf(){var m=timesRows(),names=Object.keys(m);
- var lines=['OrderGastro Personalzeiten - Gesamtstunden (Demo)','Stand 2.6.43','','Mitarbeiter: Kommen / Pause / Gehen'];
+ var lines=['OrderGastro Personalzeiten - Gesamtstunden (Demo)','Stand 2.6.44','','Mitarbeiter: Kommen / Pause / Gehen'];
  if(names.length)names.forEach(function(n){lines.push(n+': '+(m[n]['Kommen']||0)+' / '+(m[n]['Pause']||0)+' / '+(m[n]['Gehen']||0))});
  else lines.push('Noch keine Stempelungen in der Demo.');
  lines.push('','Echte Version: Heute/Woche/Monat gesamt, Arbeit/Krank/Urlaub, Archiv inklusive.');
@@ -456,9 +524,13 @@ function render(){
   (isBoss()?'<div class="grid"><button onclick="editProduct('+x.i+')">✏️ Bearbeiten</button>'+
   '<button class="danger" onclick="deleteProduct('+x.i+')">🗑️ Löschen</button></div>':'<div class="muted">Ändern nur Chef/Admin</div>')+'</div>'}).join('')
   :'<div class="card">Noch keine Produkte in '+esc(karteCat)+'. Oben „+ Neues Produkt“ drücken.</div>';
- document.getElementById('bonList').innerHTML=S.bons.length?S.bons.map(function(b,bi){
-  return '<div class="card"><b>'+esc(b.station)+'</b> · '+esc(b.table)+' · '+esc(b.time)+'<br>'+esc(b.text)+'<button class="good" style="margin-top:10px" onclick="bonDone('+bi+')">✓ Erledigt</button></div>'}).join('')
-  :'<div class="card">Noch keine Bons.</div>';
+ document.getElementById('bonList').innerHTML=S.bons.length?['Küche','Theke'].map(function(st){
+  var list=S.bons.map(function(b,bi){return{b:b,bi:bi}}).filter(function(x){return x.b.station===st});
+  return '<h3 style="font-size:24px">'+(st==='Küche'?'👨‍🍳 Küche':'🍺 Theke')+'-Monitor ('+list.length+' offen)</h3>'+
+  (list.length?list.map(function(x){var mins=x.b.ts?Math.max(0,Math.floor((Date.now()-x.b.ts)/60000)):0;
+   return '<div class="card" style="font-size:19px'+(mins>=15?';border:3px solid #c92a2a':'')+'"><b>'+esc(x.b.table)+'</b> · ⏱ '+mins+' Min.'+(mins>=15?' – wartet zu lange!':'')+'<br>'+esc(x.b.text)+'<button class="good" style="margin-top:10px;font-size:19px" onclick="bonDone('+x.bi+')">✅ Fertig</button></div>'}).join('')
+  :'<div class="card">Keine offenen Bons.</div>')}).join('')
+  :'<div class="card">Noch keine Bons. Küche und Theke sind getrennt, Wartezeit läuft automatisch mit.</div>';
  document.getElementById('resList').innerHTML=S.reservations.length?S.reservations.map(function(r,ri){return '<div class="card"><b>'+esc(r.name)+'</b> · '+esc(r.table)+'<br><span class="muted">'+esc(String(r.when||'').replace('T',' '))+' · '+esc(r.persons)+' Personen</span><button class="danger" style="margin-top:10px" onclick="deleteReservation('+ri+')">Reservierung löschen</button></div>'}).join(''):'<div class="card">Noch keine Reservierungen.</div>';
  document.getElementById('stockList').innerHTML=S.stock.length?S.stock.map(function(s,si){return '<div class="card"><div class="row"><span>'+esc(s.name)+(s.qty<=3?' <b>⚠️ wenig Bestand</b>':'')+'</span><b>'+esc(s.qty)+'</b></div><div class="grid"><button onclick="adjustStock('+si+',-1)">− 1</button><button onclick="adjustStock('+si+',1)">+ 1</button></div><button class="danger" style="margin-top:10px" onclick="deleteStock('+si+')">Artikel löschen</button></div>'}).join(''):'<div class="card">Noch keine Lagerartikel. Tipp: Artikelname wie in der Karte, dann zieht der Bon den Bestand ab.</div>';
  document.getElementById('haccpList').innerHTML=HACCP.map(function(h,i){return '<div class="card"><button class="'+(S.haccp[i]?'good':'')+'" onclick="toggleHaccp('+i+')">'+(S.haccp[i]?'✅ ':'⬜ ')+h+'</button></div>'}).join('');
@@ -484,6 +556,14 @@ function render(){
  document.getElementById('imbissMenu').innerHTML=_im||'<div class="card">Keine Produkte in '+esc(imbissCat)+'.</div>';
  document.getElementById('imbissItems').innerHTML=imbissItems.map(function(i,ix){return '<div class="row"><span>'+i.qty+'× '+esc(i.name)+'</span><span class="price">'+eur(i.price*i.qty)+'</span><button class="chip" onclick="removeImbiss('+ix+')" aria-label="Einen entfernen">−</button></div>'}).join('');
  document.getElementById('imbissTotal').textContent=eur(imbissItems.reduce(function(a,i){return a+i.price*i.qty},0));}
+ var tf=document.getElementById('tipFor');
+ if(tf&&document.activeElement!==tf){var cur=tf.value;
+  tf.innerHTML=S.employees.map(function(e){return '<option'+(e.name===(cur||user)?' selected':'')+'>'+esc(e.name)+'</option>'}).join('')}
+ var vl=document.getElementById('vouList');
+ if(vl)vl.innerHTML=(S.vouchers||[]).length?S.vouchers.slice().reverse().map(function(v){
+  return '<div class="row"><span><b>'+esc(v.code)+'</b> · '+esc(v.status)+'</span><b>Rest '+eur(v.balance)+' von '+eur(v.amount)+'</b></div>'}).join('')
+  :'<p class="muted">Noch keine Gutscheine verkauft.</p>';
+ renderOffline();
  renderPay();
  renderHead();
 }
