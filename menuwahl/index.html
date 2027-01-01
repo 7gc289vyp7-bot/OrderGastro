@@ -446,6 +446,38 @@ input[type=time],input[type=password]{width:100%;min-width:0;font:inherit;font-s
 .btn.danger{background:var(--rot);color:#fff}
 header .where small{display:block;font-weight:600;color:var(--muted);font-size:.82em}
 .ktabs{position:static}
+
+/* === iPhone 390px: natuerlich scrollen statt Blaetter-Ueberlagerung === */
+.menu{color:var(--ink)}
+.menu h3{color:#3d2c2a}
+@media (max-width:640px){
+ html,body{height:auto;min-height:100%}
+ body{height:auto;min-height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+ header{position:static}
+ main{flex:0 0 auto;min-height:0;padding:8px}
+ .screen{flex:0 0 auto;min-height:0;overflow:visible;padding:12px}
+ #scr-menu,#scr-kitchen{overflow:visible}
+ .pages,.page{flex:0 0 auto;min-height:0;overflow:visible}
+ .pager{display:none!important}
+ .flowprogress{gap:6px;margin-top:10px}
+ .fstep{padding:8px 6px;gap:5px;font-size:.86rem;line-height:1.15}
+ .fstep span{width:24px;height:24px;font-size:.82rem}
+ .fstep small{font-size:.72rem}
+ .menus,.menus.two{grid-template-columns:1fr;gap:10px;margin-top:10px}
+ .menu{flex-direction:row;min-height:132px}
+ .menu img{width:104px;height:auto;min-height:132px;max-height:none;flex:0 0 104px}
+ .menus.two .menu img{height:auto;min-height:132px}
+ .menu .tx{padding:10px;min-width:0}
+ .menu h3,.menus.two .menu h3{font-size:1.08rem;color:#3d2c2a;overflow-wrap:anywhere}
+ .menu p{font-size:.92rem}
+ .tag{font-size:.72rem;padding:4px 8px}
+ .btnrow{position:static;background:transparent;padding:0 0 env(safe-area-inset-bottom);margin-top:12px}
+ .btnrow .btn{flex:1 1 100%;min-height:56px}
+ .padwrap{grid-template-columns:1fr 92px}
+ .ktabs{grid-template-columns:repeat(2,1fr)}
+ .counts{grid-template-columns:1fr 1fr}
+ .receipt{font-size:.86rem;padding:14px}
+}
 </style></head><body>
 <div style="background:#b85c48;color:#fff;text-align:center;padding:8px 12px;font:700 15px Arial">DEMO zum Testen · Code DEMO-2026 · Küche/Büro 1300 · keine echten Patientendaten</div>
 <header>
@@ -1845,6 +1877,7 @@ function pagerGo(containerId,dir){
 function paginate(containerId,pagerId,opts){
  opts=opts||{};
  var st=pagerFor(containerId,pagerId),box=st.container;
+ if(window.innerWidth<=640){pagerRestore(st);st.page=0;st.pages=1;if(st.pager){st.pager.classList.add("hidden");st.pager.innerHTML=""}return}
  if(!box||box.clientHeight<40||box.offsetParent===null&&getComputedStyle(box).display==="none")return;
  if(box.getBoundingClientRect().height<40)return; // Bildschirm gerade nicht sichtbar
  pagerRestore(st);
