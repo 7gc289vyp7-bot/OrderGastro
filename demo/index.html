@@ -30,7 +30,7 @@ nav button{border-radius:0;background:transparent;min-height:64px;font-size:13px
 .demo-strip{margin-top:8px;background:#2a2118;border:1px solid #ff7a1a;color:#ffd9bd;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;display:inline-block}
 a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{margin:8px 0}
 </style></head><body>
-<header><h1>OrderGastro Demo</h1><div class="sub">Vom Gastronom für Gastronomen · Alles testen · keine Installation · kein App-Abo · Stand 2.6.44 · <span class="badge">DEMO</span></div>
+<header><h1>OrderGastro Demo</h1><div class="sub">Vom Gastronom für Gastronomen · Alles testen · keine Installation · kein App-Abo · Stand 2.6.45 · <span class="badge">DEMO</span></div>
 <div id="headInfo" class="sub"></div><div id="demoStrip" class="demo-strip"></div><div id="offlineBar"></div></header>
 <main>
 <section id="screen-license">
@@ -86,8 +86,8 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
   <button id="backofficeBtn" class="primary" onclick="openBackoffice()">🗂️ Backoffice</button>
  </div>
  <div class="card hidden" id="usbCard"><h3>💾 Sicherung auf USB-Stick machen</h3>
- <p class="muted">Einmal im Monat erinnert die echte Kasse den Chef/Admin daran. Gesichert wird lokal auf USB-Stick/Ordner – keine Cloud, nichts wird gelöscht. „Später erinnern“ gibt 7 Tage Ruhe, kein Zwang, keine Sperre.</p>
- <div class="grid"><button class="primary" onclick="usbBackupNow()">Jetzt auf USB-Stick sichern</button>
+ <p class="muted">Täglich (14 Tage) und wöchentlich (12 Wochen) sichert die Kasse schon selbst auf dem Gerät. Einmal im Monat erinnert sie den Chef/Admin an den USB-Stick: Daten + Archiv + täglich/wöchentlich rüberziehen, lokal, keine Cloud. „Später erinnern“ gibt 7 Tage Ruhe, kein Zwang, keine Sperre.</p>
+ <div class="grid"><button class="primary" onclick="usbBackupNow()">💾 Sicherung auf USB-Stick rüberziehen</button>
  <button onclick="usbBackupLater()">Später erinnern</button></div><div class="muted" id="usbInfo"></div></div>
  <div class="card"><h3>Pakete &amp; Extras</h3><div id="prices2"></div></div>
  <button onclick="logout()">Abmelden</button>
@@ -157,7 +157,7 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
  <button onclick="stamp('Pause')">Pause</button><button class="primary" onclick="stamp('Gehen')">Gehen</button></div></div>
  <div class="card"><h3>Übersicht (Monat)</h3><div id="timeSummary"></div></div>
  <div class="card"><h3>👑 Gesamtstunden (Chef)</h3>
- <p class="muted">In der echten Version (Stand 2.6.44) sieht der Chef je Mitarbeiter Heute / Diese Woche / Monat gesamt – Arbeit, Krank und Urlaub getrennt, offene Schichten markiert. Zeiten werden bei jedem Stempeln sofort täglich gespeichert, ältere Zeiten wandern ins lokale Archiv und werden beim Export dazugeholt.</p>
+ <p class="muted">In der echten Version (Stand 2.6.45) sieht der Chef je Mitarbeiter Heute / Diese Woche / Monat gesamt – Arbeit, Krank und Urlaub getrennt, offene Schichten markiert. Zeiten werden bei jedem Stempeln sofort täglich gespeichert, ältere Zeiten wandern ins lokale Archiv und werden beim Export dazugeholt.</p>
  <div class="grid"><button class="primary" onclick="exportTimesExcel()">📊 Excel (Gesamtstunden)</button>
  <button onclick="exportTimesPdf()">📄 PDF (Gesamtstunden)</button></div>
  <button style="margin-top:10px" onclick="datevInfo()">🧾 DATEV-Export (LODAS / Lohn und Gehalt)</button>
@@ -183,7 +183,7 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
 <section id="screen-pakete" class="hidden"><button onclick="show('home')">← Start</button><h2>🎁 Pakete &amp; Extras</h2>
 <div class="card"><p><b>Lite:</b> kleine Kasse, Tische, Splitten, Rabatt/Gutscheine.<br><b>Basis mit Mutterschiff:</b> Handys der Mitarbeiter dazu, Küche/Theke-Bons.<br><b>Imbiss/Foodtruck:</b> ohne Tische, schnell am Stand.<br><b>Alles mit Terminal/Tablet:</b> komplett eingerichtet.</p>
 <p class="muted">Kein App-Abo. TSE getrennt über Anbieter. Extras jederzeit dazu buchen, Daten bleiben.</p>
-<p><b>Archivierung lokal:</b> Ältere Daten (über 400 Tage) wandern in ein Archiv auf dem eigenen Gerät, nichts wird gelöscht, keine Cloud – die Kasse bleibt schnell. Einmal im Monat erinnert sie den Chef an die Sicherung auf USB-Stick.</p>
+<p><b>Sicherung automatisch:</b> Täglich datiert (letzte 14 Tage) + wöchentliches Archiv (letzte 12 Wochen), alles lokal auf dem Gerät, keine Cloud. Ältere Daten (über 400 Tage) wandern ins Archiv, nichts wird gelöscht. Einmal im Monat erinnert sie den Chef: ein Knopf zieht Daten + Archiv + täglich/wöchentlich auf den USB-Stick.</p>
 <p><b>Personalzeiten:</b> Gesamtstunden je Mitarbeiter, Export als Excel oder PDF, DATEV-Datei (LODAS / Lohn und Gehalt) vorbereitet – Steuerberater prüft die Nummern.</p>
 <p><b>5-Jahre-Test (Simulation):</b> 1.825 Tage durchgespielt, 46.416 Bestellungen, 54.704 Zahlungen, Umsatz auf den Cent nachgerechnet (Differenz 0,00 €), keine doppelten Belegnummern, Arbeitsdatei bleibt bei ca. 7,5 MB. Das Archiv wächst ehrlich mit (ca. 234 MB nach 5 Jahren) – darum die monatliche USB-Sicherung. Simulation, keine Garantie.</p><div id="paketePrices"></div>
 <p><b>Interesse?</b></p><a class="btn" href="https://wa.me/491778795437?text=Hallo%2C%20ich%20habe%20die%20OrderGastro-Demo%20getestet.">WhatsApp: 0177 8795437</a><a class="btn" href="mailto:ordergastro@outlook.de?subject=OrderGastro%20Demo">E-Mail: ordergastro@outlook.de</a>
@@ -223,8 +223,11 @@ a.btn.mail{background:#2a2a30;border:1px solid #3a3a40}.reminder-actions button{
 <div class="card"><h3>Lizenz / Pakete & Preise</h3><p class="muted">Demo-Lizenz: DEMO-2026 · Alle Module zum Testen frei.</p><div id="boPrices"></div></div>
 <div class="card"><h3>Sicherung / Archiv / Export</h3>
 <p class="muted">Daten bleiben lokal auf diesem Gerät, keine Cloud. Archivierung: Ältere Daten (über 400 Tage) wandern in den lokalen Archiv-Ordner, nichts wird gelöscht, die Arbeitsdatei bleibt klein und schnell.</p>
-<p class="muted">💾 Monatliche USB-Sicherungs-Erinnerung: Einmal im Monat sieht der Chef/Admin „Sicherung auf USB-Stick machen“. Ein Knopf kopiert Arbeitsdaten + ganzes Archiv auf Stick/Ordner und prüft jede Datei. Danach 30 Tage Ruhe, „Später erinnern“ = 7 Tage Ruhe, keine Sperre.</p>
-<div class="grid"><button class="primary" onclick="usbBackupNow()">Jetzt auf USB-Stick sichern</button>
+<p class="muted">✅ <b>Automatische Sicherung läuft</b> – lokal auf diesem Gerät, keine Cloud.</p>
+<div id="autoSichInfo" class="muted"></div>
+<p class="muted">💾 Monatliche USB-Sicherungs-Erinnerung: Einmal im Monat sieht der Chef/Admin „Sicherung auf USB-Stick machen“. Ein Knopf zieht Arbeitsdaten + ganzes Archiv + tägliche/wöchentliche Sicherungen auf Stick/Ordner und prüft jede Datei. Danach 30 Tage Ruhe, „Später erinnern“ = 7 Tage Ruhe, keine Sperre.</p>
+<div class="grid"><button class="primary" onclick="usbBackupNow()">💾 Sicherung auf USB-Stick rüberziehen</button>
+<button onclick="autoBackupNowDemo()">🔄 Jetzt sofort sichern (Gerät)</button>
 <button onclick="usbBackupLater()">Später erinnern</button></div>
 <p class="muted">5-Jahre-Simulation (1.825 Tage): 46.416 Bestellungen, 54.704 Zahlungen, Umsatz-Differenz 0,00 €, 0 doppelte Belegnummern, Arbeitsdatei ca. 7,5 MB flach, Archiv ca. 234 MB nach 5 Jahren lokal – Stick groß genug wählen. Simulation, keine Garantie, Drucker/WLAN/TSE nicht live getestet.</p>
 <button onclick="exportData()">Sicherung anzeigen / kopieren</button>
@@ -326,7 +329,29 @@ function seedHaccpTasks(){const T=(id,key,title,group,type,min,max,freq,hint)=>(
 let S=load(), user=null, picked=null, currentTable=null, currentCat='Getränke', karteCat='Getränke', editingProduct=null, discount=0, discountReason='', imbissItems=[], imbissCat='Getränke';
 function blank(){return{tables:[],bons:[],reservations:[],stock:[],haccpTasks:seedHaccpTasks(),haccpLog:[],times:[],cash:[],revenue:0,nextTable:1,menu:JSON.parse(JSON.stringify(MENU)),cats:['Getränke','Speisen','Dessert'],employees:[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}],settings:{business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'},payments:[],dayCloses:[],vouchers:[],voucherSeq:1,backup:{last:null,remindAfter:null},demo:{startedAt:null,remindAfter:null,noInterest:false}}}
 function load(){try{var x=JSON.parse(localStorage.getItem('ordergastro-demo-rohling-v2'));if(!x)return blank();if(!x.menu)x.menu=JSON.parse(JSON.stringify(MENU));if(!x.cats){x.cats=[];x.menu.forEach(function(m){if(x.cats.indexOf(m.cat)<0)x.cats.push(m.cat)})}if(!x.employees)x.employees=[{name:'Admin',role:'Admin',pin:'1111'},{name:'Chef',role:'Chef',pin:'9999'},{name:'Service',role:'Service',pin:'2222'},{name:'Küche',role:'Küche',pin:'3333'},{name:'Theke',role:'Theke',pin:'4444'},{name:'Kasse',role:'Kasse',pin:'5555'},{name:'Fahrer',role:'Fahrer',pin:'7777'}];if(!x.settings)x.settings={business:'OrderGastro Demo',close:'22:00',printer:'Kein Drucker (Demo)'};if(!x.payments)x.payments=[];if(!x.dayCloses)x.dayCloses=[];if(!x.vouchers)x.vouchers=[];if(!x.voucherSeq)x.voucherSeq=1;if(!x.backup||typeof x.backup!=='object')x.backup={last:null,remindAfter:null};if(!x.demo||typeof x.demo!=='object')x.demo={startedAt:null,remindAfter:null,noInterest:false};if(!('startedAt' in x.demo))x.demo.startedAt=null;if(!('remindAfter' in x.demo))x.demo.remindAfter=null;if(!('noInterest' in x.demo))x.demo.noInterest=false;haccpEnsureTasks(x);if(!Array.isArray(x.haccpLog))x.haccpLog=[];return x}catch(e){return blank()}}
-function save(){try{localStorage.setItem('ordergastro-demo-rohling-v2',JSON.stringify(S))}catch(e){} renderHead()}
+function save(){try{localStorage.setItem('ordergastro-demo-rohling-v2',JSON.stringify(S))}catch(e){} autoLocalBackupDemo(); renderHead()}
+/* Automatische Sicherung wie echte Kasse 2.6.45: täglich datiert
+   (14 Tage rotierend) + wöchentliches Archiv (12 Wochen) im lokalen
+   Speicher dieses Geräts, keine Cloud. */
+function bkDatumD(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function bkWocheD(d){var x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var t=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-t);var kw=Math.ceil(((x-Date.UTC(x.getUTCFullYear(),0,1))/86400000+1)/7);return x.getUTCFullYear()+'-KW'+String(kw).padStart(2,'0')}
+var bkLastDemo=0;
+function autoLocalBackupDemo(force){try{var now=Date.now();if(!force&&now-bkLastDemo<30*60000)return;bkLastDemo=now;
+ var raw=JSON.stringify(S),d=new Date();
+ try{localStorage.setItem('og_demo_sich_tag_'+bkDatumD(d),raw)}catch(e){}
+ try{localStorage.setItem('og_demo_sich_woche_'+bkWocheD(d),raw)}catch(e){}
+ var tage=Object.keys(localStorage).filter(function(k){return k.indexOf('og_demo_sich_tag_')===0}).sort();
+ tage.slice(0,Math.max(0,tage.length-14)).forEach(function(k){localStorage.removeItem(k)});
+ var wo=Object.keys(localStorage).filter(function(k){return k.indexOf('og_demo_sich_woche_')===0}).sort();
+ wo.slice(0,Math.max(0,wo.length-12)).forEach(function(k){localStorage.removeItem(k)});
+}catch(e){}}
+function autoSichInfoText(){var tage=Object.keys(localStorage).filter(function(k){return k.indexOf('og_demo_sich_tag_')===0}).sort();
+ var wo=Object.keys(localStorage).filter(function(k){return k.indexOf('og_demo_sich_woche_')===0}).sort();
+ return '📅 Täglich: '+(tage.length?'letzte Sicherung '+tage[tage.length-1].slice(17):'wird angelegt')+' · '+tage.length+' von 14 Tagen auf dem Gerät<br>'+
+ '🗂️ Wöchentliches Archiv: '+(wo.length?wo[wo.length-1].slice(19):'wird angelegt')+' · '+wo.length+' von 12 Wochen auf dem Gerät<br>'+
+ '💾 USB-Stick: '+((S.backup&&S.backup.last)?'✅ zuletzt '+new Date(S.backup.last).toLocaleDateString('de-DE'):'noch keine – Erinnerung einmal im Monat')}
+function autoBackupNowDemo(){if(!isBoss()){toast('🔒 Sicherung nur Chef/Admin');return}
+ autoLocalBackupDemo(true);render();toast('✅ Sicherung fertig: Tages-Sicherung + Wochen-Archiv sind auf dem Gerät.')}
 function eur(n){return Number(n||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.add('hidden')},3200)}
@@ -627,7 +652,7 @@ function dayClose(){if(!isBoss()){toast('🔒 Nur Chef/Admin');return}
 function dayPdfChefDemo(){if(!isBoss()){toast('🔒 Nur Chef/Admin');return}
  var byMethod={};S.payments.forEach(function(x){byMethod[x.method]=(byMethod[x.method]||0)+x.amount});
  var tips=S.payments.reduce(function(a,x){return a+(x.tip||0)},0);
- var lines=['OrderGastro Tagesabschluss (Demo)','Stand 2.6.44','',
+ var lines=['OrderGastro Tagesabschluss (Demo)','Stand 2.6.45','',
   'Umsatz heute: '+eur(S.revenue),'Trinkgeld: '+eur(tips),'',
   'Zahlarten:'].concat(Object.keys(byMethod).map(function(k){return k+': '+eur(byMethod[k])}))
   .concat(['','Stornos: 0 (Demo)','Offene Bons: '+S.bons.length,'',
@@ -678,9 +703,15 @@ function priceHtml(){return PRICES.map(function(p){return '<div class="row"><spa
  '<p class="muted">Kein App-Abo. TSE getrennt über Anbieter.</p>'}
 function downloadFile(name,content,type){try{var b=new Blob([content],{type:type});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);return true}catch(e){return false}}
 function usbBackupNow(){if(!isBoss()){toast('🔒 Sicherung nur Chef/Admin');return}
- var ok=downloadFile('OrderGastro-Sicherung-Demo.json',JSON.stringify(S,null,2),'application/json');
+ autoLocalBackupDemo(true);
+ var tage={},wochen={};try{Object.keys(localStorage).forEach(function(k){
+  if(k.indexOf('og_demo_sich_tag_')===0)tage[k.slice(17)]=JSON.parse(localStorage.getItem(k));
+  if(k.indexOf('og_demo_sich_woche_')===0)wochen[k.slice(19)]=JSON.parse(localStorage.getItem(k))})}catch(e){}
+ var bundle={app:'OrderGastro Demo',stand:'2.6.45',exportedAt:new Date().toISOString(),state:S,
+  taeglicheSicherungen:tage,wochenArchive:wochen};
+ var ok=downloadFile('OrderGastro-Sicherung-Demo.json',JSON.stringify(bundle,null,2),'application/json');
  S.backup={last:Date.now(),remindAfter:Date.now()+30*24*60*60*1000};save();render();
- toast(ok?'✅ Demo-Sicherung als Datei erstellt – in der echten Version auf USB-Stick/Ordner kopiert und geprüft. Nächste Erinnerung in 30 Tagen.':'Sicherung angezeigt: bitte unter Backoffice kopieren')}
+ toast(ok?'✅ Demo-Sicherung als Datei erstellt (Daten + täglich/wöchentlich) – in der echten Version per Knopf auf USB-Stick/Ordner kopiert und geprüft. Nächste Erinnerung in 30 Tagen.':'Sicherung angezeigt: bitte unter Backoffice kopieren')}
 function usbBackupLater(){S.backup=S.backup||{};S.backup.remindAfter=Date.now()+7*24*60*60*1000;save();render();toast('Alles klar, ich erinnere in 7 Tagen wieder. Keine Sperre.')}
 function datevInfo(){var b=document.getElementById('datevBox');b.classList.toggle('hidden');toast('🧾 DATEV vorbereitet – Nummern trägt der Chef ein, Steuerberater prüft')}
 function timesRows(){var m={};S.times.forEach(function(x){m[x.name]=m[x.name]||{};m[x.name][x.kind]=(m[x.name][x.kind]||0)+1});return m}
@@ -691,7 +722,7 @@ function exportTimesExcel(){var m=timesRows(),names=Object.keys(m);
  var ok=downloadFile('personalzeiten-gesamtstunden-demo.csv','\ufeff'+csv,'text/csv;charset=utf-8');
  toast(ok?'✅ Excel-Datei (CSV) erstellt – öffnet in deutschem Excel':'Excel-Export in dieser Umgebung nicht möglich')}
 function exportTimesPdf(){var m=timesRows(),names=Object.keys(m);
- var lines=['OrderGastro Personalzeiten - Gesamtstunden (Demo)','Stand 2.6.44','','Mitarbeiter: Kommen / Pause / Gehen'];
+ var lines=['OrderGastro Personalzeiten - Gesamtstunden (Demo)','Stand 2.6.45','','Mitarbeiter: Kommen / Pause / Gehen'];
  if(names.length)names.forEach(function(n){lines.push(n+': '+(m[n]['Kommen']||0)+' / '+(m[n]['Pause']||0)+' / '+(m[n]['Gehen']||0))});
  else lines.push('Noch keine Stempelungen in der Demo.');
  lines.push('','Echte Version: Heute/Woche/Monat gesamt, Arbeit/Krank/Urlaub, Archiv inklusive.');
@@ -761,6 +792,7 @@ function render(){
  document.getElementById('boBons').innerHTML=S.bons.length?S.bons.map(function(b){return '<div class="row"><span><b>'+esc(b.station)+'</b> · '+esc(b.table)+' · '+esc(b.time)+'<br>'+esc(b.text)+'</span></div>'}).join(''):'<p class="muted">Noch keine Bons.</p>';
  document.getElementById('boEmployees').innerHTML=S.employees.map(function(e,ei){return '<div class="card"><div class="row"><b>'+esc(e.name)+'</b><span>'+esc(e.role)+'</span></div><div class="grid"><button onclick="changePinIdx('+ei+')">PIN ändern</button><button class="danger" onclick="deleteEmployeeIdx('+ei+')">Löschen</button></div></div>'}).join('');
  if(document.activeElement&&['setBusiness','setClose','setPrinter'].indexOf(document.activeElement.id)<0||!document.activeElement){document.getElementById('setBusiness').value=S.settings.business;document.getElementById('setClose').value=S.settings.close;document.getElementById('setPrinter').value=S.settings.printer}
+ var asi=document.getElementById('autoSichInfo');if(asi)asi.innerHTML=autoSichInfoText();
  document.getElementById('boPrices').innerHTML=priceHtml();
  var pp=document.getElementById('paketePrices');if(pp)pp.innerHTML=priceHtml();
  var ic=document.getElementById('imbissCats');if(ic){ic.innerHTML=cats.map(function(c,ci){return '<button class="chip '+(c===imbissCat?'on':'')+'" onclick="setCat(\'imbiss\','+ci+')">'+esc(c)+'</button>'}).join('');
