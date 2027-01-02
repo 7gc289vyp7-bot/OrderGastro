@@ -805,7 +805,7 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
 
 <script>
 'use strict';
-/* Menüwahl-Kernlogik 1.4.5 · Hersteller: OrderGastro – Datums-/Wochenendregeln, ohne Electron testbar.
+/* Menüwahl-Kernlogik 1.4.6 · Hersteller: OrderGastro – Datums-/Wochenendregeln, ohne Electron testbar.
    Regeln (Pierre/Chef, 17.12.2026):
    - Mo–Do: Wahl nur für morgen. Vor Freitag sehen Gäste KEINE Montag-/
      Wochenend-Menüs (auch keine Vorschau/Teaser der Gerichte).
@@ -832,7 +832,7 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
      Wochen-Übersicht Küche (Grün/Rot/Gelb je Tag für Einkauf),
      monatliche Sicherungs-Erinnerung auf USB-Stick. */
 
-const VERSION = '1.4.5';
+const VERSION = '1.4.6';
 const MANUFACTURER = 'OrderGastro';
 const DAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
@@ -1653,18 +1653,28 @@ window.BRANDING={manufacturer:"OrderGastro",clinicName:"MEDIAN Klinik Moselschle
     var current = null, sawDateOutside = false, seq = 0;
     var SLOT = ['gruen', 'rot', 'dessert'];
     function dateForDow(d) { return ctx.planDates.filter(function (x) { return dow(x) === d; })[0]; }
-    rawLines.forEach(function (line) {
+    rawLines.forEach(function (line, lineIdx) {
       // Nährwerte-Abschnitte abschneiden
       var work = line.split(/n[äa]hrwerte?/i)[0].trim();
       if (!work || work.length < 3) return;
       if (/^speiseplan/i.test(work) || /woche vom/i.test(work) || /median catering/i.test(work)) return;
       if (/nachhaltiger genuss/i.test(work) && /dessert/i.test(work)) { layout = true; return; } // Kopfzeile
       var d = findDate(work, ctx);
+      var explicit = /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.(\d{4}|\d{2})?/.test(work);
+      if (d && !explicit && rawLines[lineIdx + 1]) {
+        var nm = rawLines[lineIdx + 1].match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+        if (nm) { var nIso = nm[3] + '-' + pad(+nm[2]) + '-' + pad(+nm[1]);
+          if (isoOf(parseIso(nIso)) === nIso && dow(nIso) === dow(d)) d = nIso; }
+      }
       if (d) { current = d; seq = 0; }
       else if (d === null) { sawDateOutside = true; current = null; }
       var lineNorm = norm(work);
       // Bekannte Gerichte (Foto-Tabelle): direkt zuordnen
       var known = knownIn(lineNorm);
+      if (d && !explicit && known.some(function (k) { return k.date && k.date !== current; })) {
+        var dated = known.filter(function (k) { return k.date; });
+        if (dated.length && dated.every(function (k) { return k.date === dated[0].date; })) { current = dated[0].date; d = current; seq = 0; }
+      }
       // 1.4.0: Bekannte Gerichte nur dem Tag zuordnen, der gerade im Plan
       // steht (sonst wandert z. B. Seehecht in die falsche Woche).
       if (current) known = known.filter(function (k) {
@@ -1704,6 +1714,7 @@ window.BRANDING={manufacturer:"OrderGastro",clinicName:"MEDIAN Klinik Moselschle
       if (!color) {
         if (!layout) return;
         // Tabellen-Zeile ohne Farbangabe: Reihenfolge Grün, Rot, Dessert
+        ensureDay(p, current);
         while (seq < 3 && (SLOT[seq] === 'dessert' ? p.days[current].dessert : p.days[current][SLOT[seq]].dish)) seq++;
         if (seq >= 3) return;
         color = SLOT[seq++];
@@ -2209,7 +2220,7 @@ function reset(){
  $("comment").value="";renderChips();
  document.querySelectorAll("#chips .note").forEach(function(n){n.classList.remove("on")});
  renderRoom();show("room");
- $("headwhen").textContent="Bitte Zimmernummer eingeben · v"+(state.version||"1.4.5");
+ $("headwhen").textContent="Bitte Zimmernummer eingeben · v"+(state.version||"1.4.6");
  $("closedmsg").innerHTML="";
 }
 function renderChips(){
@@ -2421,7 +2432,7 @@ function renderStep(){
  if(dowOf(date)===0)sub+=" · Sonntag: Grün (Nachhaltiger Genuss) vegetarisch, Rot (Leben & Balance) Fleischgericht";
  if(dowOf(state.today)===5&&total>1)sub+=" · Heute ist Freitag: Sie wählen nacheinander für Samstag, Sonntag und Montag";
  $("menudate").textContent=sub;
- $("headwhen").textContent="Menü für "+dayName(date)+", "+fmtDate(date)+" · v"+(state.version||"1.4.5");
+ $("headwhen").textContent="Menü für "+dayName(date)+", "+fmtDate(date)+" · v"+(state.version||"1.4.6");
  $("abmeldenbtn").textContent=total>1?"Für "+dayName(date)+" abmelden":"Für morgen abmelden";
  $("flowprogress").innerHTML=total>1?flow.steps.map(function(d,i){
    return '<div class="fstep'+(i===flow.idx?" on":i<flow.idx?" done":"")+'"><span>'+(i<flow.idx?"✓":(i+1))+'</span>'+dayName(d).slice(0,2)+"<small>"+fmtDate(d).slice(0,6)+"</small></div>";
@@ -2541,7 +2552,7 @@ function renderKitchen(){
   (isDemo()&&state.simDay?" (Demo-Simulation)":"")+
   " · Wahl: "+state.targets.map(dayName).join(", ")+
   (isDemo()?" · Demo, Wahl offen":closed()?" · Wahl geschlossen ("+cutoff()+")":" · Wahl bis "+cutoff())+
-  " · "+clinicName()+" · v"+(state.version||"1.4.5");
+  " · "+clinicName()+" · v"+(state.version||"1.4.6");
  $("demobar-kitchen").innerHTML=demoBarHtml();
  var dr=$("demoreset");if(dr)dr.classList.toggle("hidden",!isDemo());
  var ex=$("exampleplan");if(ex)ex.classList.toggle("hidden",!isDemo());
