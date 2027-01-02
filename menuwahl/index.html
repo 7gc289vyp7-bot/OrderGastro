@@ -752,8 +752,8 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
    <div class="btnrow" data-split><button class="btn primary" onclick="saveSettings()">Einstellungen speichern</button></div>
   </div>
   <div class="panel" data-split>
-   <h3>💾 Monatliche Sicherung auf USB-Stick</h3>
-   <p class="sub" id="backupinfo">Einmal im Monat erinnert die App die Küche. Sicherung enthält alle Wahlen, Abmeldungen, Speisepläne und Einstellungen, lokal auf dem Stick, keine Cloud.</p>
+   <h3>💾 Sicherung – automatisch + USB-Stick</h3>
+   <p class="sub" id="backupinfo">Automatisch täglich auf diesem Gerät (letzte 14 Tage) und wöchentliches Archiv auf diesem Gerät. Einmal im Monat erinnert die App an die Sicherung auf USB-Stick – inkl. Archiv. Alles lokal, keine Cloud.</p>
    <div id="backupmsg" data-split></div>
    <div class="btnrow" data-split><button class="btn primary" onclick="backupStick()">💾 Sicherung auf USB-Stick machen</button><button class="btn ghost" onclick="backupSnooze()">Später erinnern</button></div>
   </div>
@@ -805,7 +805,7 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
 
 <script>
 'use strict';
-/* Menüwahl-Kernlogik 1.4.6 · Hersteller: OrderGastro – Datums-/Wochenendregeln, ohne Electron testbar.
+/* Menüwahl-Kernlogik 1.4.7 · Hersteller: OrderGastro – Datums-/Wochenendregeln, ohne Electron testbar.
    Regeln (Pierre/Chef, 17.12.2026):
    - Mo–Do: Wahl nur für morgen. Vor Freitag sehen Gäste KEINE Montag-/
      Wochenend-Menüs (auch keine Vorschau/Teaser der Gerichte).
@@ -830,9 +830,13 @@ header .where small{display:block;font-weight:600;color:var(--muted);font-size:.
    - 1.4.5: Zimmerliste (Küche/Büro pflegt gültige Zimmer, falsche
      Nummern werden abgefangen; Demo ehrlich nur Test-Zimmer),
      Wochen-Übersicht Küche (Grün/Rot/Gelb je Tag für Einkauf),
-     monatliche Sicherungs-Erinnerung auf USB-Stick. */
+     monatliche Sicherungs-Erinnerung auf USB-Stick.
+   - 1.4.7 (leicht, nicht uebertrieben): automatische taegliche Sicherung
+     lokal auf dem Geraet (datiert, letzte 14 Tage), ein woechentliches
+     Archiv lokal (letzte 8 Wochen), USB-Knopf nimmt Archiv mit,
+     monatliche USB-Erinnerung bleibt. Keine Cloud, Gast-Seite unveraendert. */
 
-const VERSION = '1.4.6';
+const VERSION = '1.4.7';
 const MANUFACTURER = 'OrderGastro';
 const DAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
@@ -1318,14 +1322,70 @@ function weekOverviewText(data, todayIso) {
     ', abgemeldet ' + w.sums.abgemeldet + '\n============================\n';
 }
 
-/* ---- Monatliche Sicherung (1.4.5, wie Kasse) ---- */
+/* ---- Archivierung (1.4.6, 5-Jahre-Simulation) ----
+   Wahlen/Abmeldungen/Pläne älter als 90 Tage wandern ins lokale Archiv
+   (main.js: archiv/archiv-JJJJ.jsonl auf dem Gerät, keine Cloud), damit
+   Arbeitsdatei und Oberfläche auch nach 5 Jahren schnell bleiben.
+   Nichts wird gelöscht: archiveOld gibt die alten Einträge zurück,
+   der Aufrufer schreibt sie erst ins Archiv, dann wird gespeichert. */
+function archiveOld(data, todayIso, keepDays) {
+  const cutoff = addDays(todayIso, -(keepDays == null ? 90 : keepDays));
+  const out = { cutoff, choices: [], absences: [], plan: {} };
+  data.choices = (data.choices || []).filter((c) => {
+    if (c.date < cutoff) { out.choices.push(c); return false; } return true;
+  });
+  data.absences = (data.absences || []).filter((a) => {
+    if (a.date < cutoff) { out.absences.push(a); return false; } return true;
+  });
+  for (const date of Object.keys(data.plan || {})) {
+    if (date < cutoff) { out.plan[date] = data.plan[date]; delete data.plan[date]; }
+  }
+  out.count = out.choices.length + out.absences.length + Object.keys(out.plan).length;
+  return out;
+}
+
+/* ---- Sicherung (1.4.5 monatlich USB, 1.4.7 leicht lokal) ----
+   Taeglich automatisch auf dem Geraet: sicherungen/taeglich/
+   menuewahl-sicherung-JJJJ-MM-TT.json, letzte 14 Tage bleiben.
+   Woechentliches Archiv auf dem Geraet: archiv/woechentlich/
+   menuewahl-archiv-woche-<Montag>.json, letzte 8 Wochen bleiben.
+   Monatlich per Knopf auf USB-Stick (inkl. Archiv + Tages-Sicherungen),
+   Erinnerung bleibt. Alles lokal, keine Cloud. Rotation loescht nur
+   die eigenen datierten Dateien, nie Wahlen/Archiv-Jahresdateien. */
+const DAILY_BACKUP_KEEP = 14;
+const WEEKLY_ARCHIVE_KEEP = 8;
+function dailyBackupName(todayIso) { return 'menuewahl-sicherung-' + todayIso + '.json'; }
+function mondayOf(todayIso) { return addDays(todayIso, -((dow(todayIso) + 6) % 7)); }
+function weeklyArchiveName(todayIso) { return 'menuewahl-archiv-woche-' + mondayOf(todayIso) + '.json'; }
+function rotation(fileNames, pattern, keep) {
+  const mine = (fileNames || []).filter((f) => pattern.test(f)).sort();
+  const remove = mine.slice(0, Math.max(0, mine.length - keep));
+  return { keep: mine.slice(remove.length), remove };
+}
+function dailyRotation(fileNames) {
+  return rotation(fileNames, /^menuewahl-sicherung-\d{4}-\d{2}-\d{2}\.json$/, DAILY_BACKUP_KEEP);
+}
+function weeklyRotation(fileNames) {
+  return rotation(fileNames, /^menuewahl-archiv-woche-\d{4}-\d{2}-\d{2}\.json$/, WEEKLY_ARCHIVE_KEEP);
+}
+/** Was ist heute faellig? (main.js schreibt die Dateien, hier nur die Regel) */
+function localBackupDue(data, todayIso) {
+  return {
+    daily: data.lastDailyBackupAt !== todayIso,
+    weekly: data.lastWeeklyArchiveAt !== mondayOf(todayIso),
+    monday: mondayOf(todayIso),
+  };
+}
 function backupInfo(data, todayIso) {
   const last = isIso(data.lastBackupAt) ? data.lastBackupAt : '';
   const snooze = isIso(data.backupSnoozeUntil) ? data.backupSnoozeUntil : '';
   const hasData = (data.choices || []).length > 0 || (data.absences || []).length > 0;
   const ageDays = last ? Math.round((parseIso(todayIso) - parseIso(last)) / 86400000) : null;
   const due = hasData && (!last || ageDays >= 30) && !(snooze && snooze >= todayIso);
-  return { due, lastBackupAt: last, snoozeUntil: snooze, ageDays };
+  return { due, lastBackupAt: last, snoozeUntil: snooze, ageDays,
+    dailyAt: isIso(data.lastDailyBackupAt) ? data.lastDailyBackupAt : '',
+    weeklyAt: isIso(data.lastWeeklyArchiveAt) ? data.lastWeeklyArchiveAt : '',
+    localError: String(data.localBackupError || '') };
 }
 function markBackup(data, todayIso) { data.lastBackupAt = todayIso; data.backupSnoozeUntil = ''; return backupInfo(data, todayIso); }
 function snoozeBackup(data, todayIso) { data.backupSnoozeUntil = addDays(todayIso, 7); return backupInfo(data, todayIso); }
@@ -1363,12 +1423,13 @@ window.MWCore = {
   cutoffMinutes, cutoffLabel, isClosed,
   seedDemo, demoSeedKey, dish, WEEK, JAN_PLAN,
   DEMO_ROOMS, parseRooms, roomCheck, roomListInfo, weekOverview, weekOverviewText,
-  backupInfo, markBackup, snoozeBackup,
+  backupInfo, markBackup, snoozeBackup, archiveOld,
+  DAILY_BACKUP_KEEP, WEEKLY_ARCHIVE_KEEP, dailyBackupName, mondayOf,
+  weeklyArchiveName, dailyRotation, weeklyRotation, localBackupDue,
 };
 
 </script>
 <script>
-
 window.BRANDING={manufacturer:"OrderGastro",clinicName:"MEDIAN Klinik Moselschleife",logo:"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgNzIiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iTUVESUFOIj4KICA8IS0tIE5hY2hnZWJhdXRlcyBNRURJQU4tTG9nbzogdmllcmJsYWV0dHJpZ2VzIEJsdWV0ZW4tU3ltYm9sIGluIFRlcnJhY290dGEKICAgICAgICsgZ3JhdWVyIFNjaHJpZnR6dWcgKFZvcmJpbGQ6IG1lZGlhbi1rbGluaWtlbi5kZSkuCiAgICAgICBGdWVyIGFuZGVyZSBLbGluaWtlbiBkaWVzZSBEYXRlaSBlaW5mYWNoIGVyc2V0emVuLiAtLT4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNiODVjNDgiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgogICAgPHBhdGggZD0iTTM2IDM2IEMyNSAyOSAyMyAxMCAzNiA0IEM0OSAxMCA0NyAyOSAzNiAzNiBaIi8+CiAgICA8cGF0aCBkPSJNMzYgMzYgQzQzIDI1IDYyIDIzIDY4IDM2IEM2MiA0OSA0MyA0NyAzNiAzNiBaIi8+CiAgICA8cGF0aCBkPSJNMzYgMzYgQzQ3IDQzIDQ5IDYyIDM2IDY4IEMyMyA2MiAyNSA0MyAzNiAzNiBaIi8+CiAgICA8cGF0aCBkPSJNMzYgMzYgQzI5IDQ3IDEwIDQ5IDQgMzYgQzEwIDIzIDI5IDI1IDM2IDM2IFoiLz4KICA8L2c+CiAgPHRleHQgeD0iODQiIHk9IjQ5IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzNCIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjUiIGZpbGw9IiM2YjZiNmIiPk1FRElBTjwvdGV4dD4KPC9zdmc+Cg==",logoAlt:"MEDIAN"};
 (function(){
  const core=window.MWCore, KEY='ordergastro-menuwahl-demo-v145';
@@ -1660,20 +1721,30 @@ window.BRANDING={manufacturer:"OrderGastro",clinicName:"MEDIAN Klinik Moselschle
       if (/^speiseplan/i.test(work) || /woche vom/i.test(work) || /median catering/i.test(work)) return;
       if (/nachhaltiger genuss/i.test(work) && /dessert/i.test(work)) { layout = true; return; } // Kopfzeile
       var d = findDate(work, ctx);
+      // 1.4.6 Foto-Tabelle: Wochentag steht in dieser Zeile, das echte
+      // Datum erst in der naechsten Zeile (z. B. "Montag Kartoffelgulasch"
+      // / "11.01.2027 Topping"). Ohne Blick in die naechste Zeile wuerde
+      // der naechste Montag ab heute geraten -> falsche Woche.
       var explicit = /\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.(\d{4}|\d{2})?/.test(work);
       if (d && !explicit && rawLines[lineIdx + 1]) {
-        var nm = rawLines[lineIdx + 1].match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-        if (nm) { var nIso = nm[3] + '-' + pad(+nm[2]) + '-' + pad(+nm[1]);
-          if (isoOf(parseIso(nIso)) === nIso && dow(nIso) === dow(d)) d = nIso; }
+        var next = rawLines[lineIdx + 1];
+        var nm = next.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+        if (nm) {
+          var nIso = nm[3] + '-' + pad(+nm[2]) + '-' + pad(+nm[1]);
+          if (isoOf(parseIso(nIso)) === nIso && dow(nIso) === dow(d)) d = nIso;
+        }
       }
       if (d) { current = d; seq = 0; }
       else if (d === null) { sawDateOutside = true; current = null; }
       var lineNorm = norm(work);
       // Bekannte Gerichte (Foto-Tabelle): direkt zuordnen
       var known = knownIn(lineNorm);
+      // Datiertes bekanntes Gericht schlaegt einen nur geratenen Wochentag
       if (d && !explicit && known.some(function (k) { return k.date && k.date !== current; })) {
         var dated = known.filter(function (k) { return k.date; });
-        if (dated.length && dated.every(function (k) { return k.date === dated[0].date; })) { current = dated[0].date; d = current; seq = 0; }
+        if (dated.length && dated.every(function (k) { return k.date === dated[0].date; })) {
+          current = dated[0].date; d = current; seq = 0;
+        }
       }
       // 1.4.0: Bekannte Gerichte nur dem Tag zuordnen, der gerade im Plan
       // steht (sonst wandert z. B. Seehecht in die falsche Woche).
@@ -1714,6 +1785,8 @@ window.BRANDING={manufacturer:"OrderGastro",clinicName:"MEDIAN Klinik Moselschle
       if (!color) {
         if (!layout) return;
         // Tabellen-Zeile ohne Farbangabe: Reihenfolge Grün, Rot, Dessert
+        // 1.4.6: Tag kann ausserhalb der aktuellen Plantage liegen
+        // (Kueche laedt naechste Woche hoch) -> erst anlegen, sonst Absturz.
         ensureDay(p, current);
         while (seq < 3 && (SLOT[seq] === 'dessert' ? p.days[current].dessert : p.days[current][SLOT[seq]].dish)) seq++;
         if (seq >= 3) return;
@@ -2220,7 +2293,7 @@ function reset(){
  $("comment").value="";renderChips();
  document.querySelectorAll("#chips .note").forEach(function(n){n.classList.remove("on")});
  renderRoom();show("room");
- $("headwhen").textContent="Bitte Zimmernummer eingeben · v"+(state.version||"1.4.6");
+ $("headwhen").textContent="Bitte Zimmernummer eingeben · v"+(state.version||"1.4.7");
  $("closedmsg").innerHTML="";
 }
 function renderChips(){
@@ -2432,7 +2505,7 @@ function renderStep(){
  if(dowOf(date)===0)sub+=" · Sonntag: Grün (Nachhaltiger Genuss) vegetarisch, Rot (Leben & Balance) Fleischgericht";
  if(dowOf(state.today)===5&&total>1)sub+=" · Heute ist Freitag: Sie wählen nacheinander für Samstag, Sonntag und Montag";
  $("menudate").textContent=sub;
- $("headwhen").textContent="Menü für "+dayName(date)+", "+fmtDate(date)+" · v"+(state.version||"1.4.6");
+ $("headwhen").textContent="Menü für "+dayName(date)+", "+fmtDate(date)+" · v"+(state.version||"1.4.7");
  $("abmeldenbtn").textContent=total>1?"Für "+dayName(date)+" abmelden":"Für morgen abmelden";
  $("flowprogress").innerHTML=total>1?flow.steps.map(function(d,i){
    return '<div class="fstep'+(i===flow.idx?" on":i<flow.idx?" done":"")+'"><span>'+(i<flow.idx?"✓":(i+1))+'</span>'+dayName(d).slice(0,2)+"<small>"+fmtDate(d).slice(0,6)+"</small></div>";
@@ -2552,7 +2625,7 @@ function renderKitchen(){
   (isDemo()&&state.simDay?" (Demo-Simulation)":"")+
   " · Wahl: "+state.targets.map(dayName).join(", ")+
   (isDemo()?" · Demo, Wahl offen":closed()?" · Wahl geschlossen ("+cutoff()+")":" · Wahl bis "+cutoff())+
-  " · "+clinicName()+" · v"+(state.version||"1.4.6");
+  " · "+clinicName()+" · v"+(state.version||"1.4.7");
  $("demobar-kitchen").innerHTML=demoBarHtml();
  var dr=$("demoreset");if(dr)dr.classList.toggle("hidden",!isDemo());
  var ex=$("exampleplan");if(ex)ex.classList.toggle("hidden",!isDemo());
@@ -2612,8 +2685,15 @@ function printWeek(){var t=weekText();
  $("kmsg").innerHTML='<div class="banner ok">'+esc(Native.printBon(t))+'</div>'+receiptChunks(t);
  paginateKitchen({jumpTo:"kmsg"})}
 function renderBackup(){var b=state.backup||{},bar=$("backupbar"),info=$("backupinfo");
- var txt=b.lastBackupAt?"Letzte Sicherung: "+fmtDate(b.lastBackupAt)+".":"Noch keine Sicherung auf Stick gemacht.";
- if(info)info.innerHTML="Einmal im Monat erinnert die App die Küche. <b>"+esc(txt)+"</b> Sicherung enthält alle Wahlen, Abmeldungen, Speisepläne und Einstellungen, lokal auf dem Stick, keine Cloud.";
+ var txt=b.lastBackupAt?"Letzte Sicherung auf Stick: "+fmtDate(b.lastBackupAt)+".":"Noch keine Sicherung auf Stick gemacht.";
+ if(info){
+  if(state.demo){info.innerHTML="In der <b>Windows-App am Terminal</b> sichert die App <b>automatisch täglich</b> auf dem Gerät (letzte 14 Tage) plus <b>wöchentliches Archiv</b>. Einmal im Monat erinnert sie an den USB-Stick (inkl. Archiv). In der Demo nur Vorschau, nichts wird gespeichert. Keine Cloud.";}
+  else{info.innerHTML="✅ <b>Automatisch täglich</b> auf diesem Gerät (letzte 14 Tage): <b>"+
+   (b.dailyAt?fmtDate(b.dailyAt):"noch keine")+"</b><br>✅ <b>Wöchentliches Archiv</b> auf diesem Gerät: <b>"+
+   (b.weeklyAt?"Woche ab "+fmtDate(b.weeklyAt):"noch keins")+"</b><br>💾 <b>Monatlich auf USB-Stick</b> (inkl. Archiv und Tages-Sicherungen): <b>"+esc(txt)+"</b>"+
+   (b.localError?'<br><b>⚠ Automatische Sicherung meldet:</b> '+esc(b.localError):"")+
+   "<br>Alles lokal auf Gerät/Stick, keine Cloud.";}
+ }
  if(bar)bar.innerHTML=b.due?'<div class="backupbar"><b>💾 Sicherung auf USB-Stick machen</b><br>'+esc(txt)+
   '<div class="btnrow"><button class="btn primary" onclick="backupStick()">Jetzt sichern</button>'+
   '<button class="btn ghost" onclick="backupSnooze()">Später erinnern</button></div></div>':"";}
@@ -2621,7 +2701,7 @@ function backupStick(){
  if(!Native.backupToStick){$("backupmsg").innerHTML='<div class="banner warn">Sicherung auf Stick geht in der Windows-App am Terminal. In der Demo nur Vorschau, nichts wird gespeichert.</div>';return}
  Native.backupToStick().then(function(r){try{r=JSON.parse(r)}catch(e){}
   load();renderBackup();
-  var msg=r&&r.ok?'<div class="banner ok">Sicherung fertig: '+esc(r.folder||"")+'</div>'
+  var msg=r&&r.ok?'<div class="banner ok">'+esc(r.message||("✅ Sicherung auf USB-Stick fertig: "+(r.folder||"")))+'</div>'
    :'<div class="banner warn">'+esc((r&&r.message)||"Sicherung abgebrochen.")+'</div>';
   if($("backupmsg"))$("backupmsg").innerHTML=msg;
   if($("kmsg"))$("kmsg").innerHTML=msg;
